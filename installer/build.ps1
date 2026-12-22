@@ -43,7 +43,7 @@ New-Item -ItemType Directory "$app\ffmpeg" | Out-Null
 Copy-Item "$build\ff\*\bin\ffmpeg.exe", "$build\ff\*\bin\ffprobe.exe", "$build\ff\*\LICENSE" "$app\ffmpeg"
 
 Write-Host "== Electron $Electron"
-npx --yes "@electron/packager@$Packager" $app Studio --platform=win32 --arch=x64 "--electron-version=$Electron" "--app-version=$version" "--icon=$root\app\studio.ico" --no-prune --no-asar "--out=$build\out" --overwrite
+npx --yes "@electron/packager@$Packager" $app Studio --platform=win32 --arch=x64 "--electron-version=$Electron" "--app-version=$version" "--icon=$root\app\studio.ico" --win32metadata.CompanyName=Dimonchikk --win32metadata.ProductName=Студія --win32metadata.FileDescription=Студія --no-prune --no-asar "--out=$build\out" --overwrite
 $payload = Join-Path $build 'out\Studio-win32-x64'
 Copy-Item "$PSScriptRoot\*.txt" $payload -Exclude python-packages.txt
 foreach ($f in 'Studio.exe', 'resources\app\src\server.js', 'resources\app\python\packages\edge_tts\__init__.py', 'resources\app\ffmpeg\ffmpeg.exe', 'resources\app\node_modules\@anthropic-ai\sdk\package.json') {
