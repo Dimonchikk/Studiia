@@ -1,0 +1,123 @@
+// Shared by all sections: requests, short messages, questions, the theme, moving between sections.
+if (/Electron/.test(navigator.userAgent)) document.body.classList.add("electron");
+const $ = (id) => document.getElementById(id);
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "x-studio": "1" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try { msg = (await res.json()).error || msg; } catch {}
+    throw new Error(msg);
+  }
+  return res.headers.get("content-type").includes("json") ? res.json() : res;
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+const countOf = (n, one, few, many) => {
+  const d = n % 10, h = n % 100;
+  return `${n} ${d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many}`;
+};
+const clock = (t) => new Date(t).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+
+// A message in the corner: kind "bad" (stays longer) or "ok".
+function say(text, kind = "bad", ms = kind === "bad" ? 12000 : 5000) {
+  const box = document.createElement("div");
+  box.className = `say ${kind}`;
+  box.innerHTML = `<span>${esc(text)}</span><button aria-label="Закрити">✕</button>`;
+  box.lastChild.onclick = () => box.remove();
+  $("says").append(box);
+  while ($("says").children.length > 3) $("says").firstChild.remove();
+  setTimeout(() => box.remove(), ms);
+}
+
+// Resolves with true or false.
+function ask(text, yes = "Так") {
+  const box = $("askBox");
+  $("askText").textContent = text;
+  $("askYes").textContent = yes;
+  return new Promise((resolve) => {
+    const done = (answer) => () => { box.onclose = null; box.close(); resolve(answer); };
+    $("askYes").onclick = done(true);
+    $("askNo").onclick = done(false);
+    box.onclose = () => resolve(false);
+    box.showModal();
+  });
+}
+
+// ---------- the theme ----------
+const root = document.documentElement;
+const windowsLight = matchMedia("(prefers-color-scheme: light)");
+function paintTheme() {
+  const theme = root.dataset.theme;
+  root.dataset.mode = theme === "system" ? (windowsLight.matches ? "light" : "dark") : theme;
+  document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === theme)));
+}
+function setTheme(theme) {
+  root.dataset.theme = theme;
+  if (window.studioWindow) window.studioWindow.setTheme(theme); // the title bar with the window buttons
+  paintTheme();
+  api("/api/look", { theme }).catch((e) => say("Тему не вдалося запам'ятати: " + e.message));
+}
+windowsLight.addEventListener("change", paintTheme);
+$("themeBtn").onclick = () => setTheme(root.dataset.mode === "dark" ? "light" : "dark");
+document.querySelectorAll("[data-theme-pick]").forEach((b) => (b.onclick = () => setTheme(b.dataset.themePick)));
+paintTheme();
+
+// ---------- sections and their tabs ----------
+const SECTIONS = {
+  video: "Зі сценарію — готове відео: біблія світу, промти, озвучка, картинки, монтаж",
+  voice: "Текст → mp3: один рядок — один файл",
+  pictures: "Промти → картинки: один рядок — одна картинка",
+  troubles: "Що траплялося під час роботи в усіх розділах",
+  settings: "Ключі, генератори картинок, Claude і GPT, тема, папки"
+};
+const lastTab = { video: "project", voice: "voice", pictures: "pictures", troubles: "troubles", settings: "keys" };
+const onTab = {}; // tab -> what to do when it opens
+const onFiles = {}; // section -> what to do with dropped .txt files
+let tabNow = "";
+const openedTab = () => tabNow;
+
+function openTab(name) {
+  const section = Object.keys(lastTab).find((s) => s === name) || document.querySelector(`.tab[data-tab="${name}"]`).closest(".page").dataset.page;
+  tabNow = name;
+  lastTab[section] = name;
+  document.body.dataset.section = section;
+  $("sectionSub").textContent = SECTIONS[section];
+  const current = (button, on) => (on ? button.setAttribute("aria-current", "page") : button.removeAttribute("aria-current"));
+  document.querySelectorAll(".page").forEach((p) => (p.hidden = p.dataset.page !== section));
+  document.querySelectorAll(".rail button").forEach((b) => current(b, b.dataset.section === section));
+  const page = document.querySelector(`.page[data-page="${section}"]`);
+  page.querySelectorAll(".tab").forEach((t) => (t.hidden = t.dataset.tab !== name));
+  page.querySelectorAll(".tabs button").forEach((b) => current(b, b.dataset.tab === name));
+  scrollTo({ top: 0, behavior: "instant" });
+  if (onTab[name]) onTab[name]();
+}
+document.querySelectorAll(".rail button").forEach((b) => (b.onclick = () => openTab(lastTab[b.dataset.section])));
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => openTab(b.dataset.tab)));
+
+// A green dot on the section that works, a yellow one if it waits.
+function showBusy(kind, run) {
+  const dot = document.querySelector(`[data-busy="${kind}"]`);
+  const waits = Boolean((run.queue && run.queue.length && !run.running) || run.pause || (run.pauses && Object.keys(run.pauses).length));
+  dot.hidden = !run.running && !waits;
+  dot.classList.toggle("wait", waits);
+}
+
+// ---------- .txt files dropped anywhere go to the section that is open ----------
+const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+document.addEventListener("dragover", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "copy";
+  document.body.classList.add("dropping");
+});
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+document.addEventListener("drop", async (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  document.body.classList.remove("dropping");
+  const files = [...e.dataTransfer.files]; // read before the first await: the list is emptied after the event
+  const take = onFiles[document.body.dataset.section];
+  if (!take) return say("Відкрийте «Відео», «Озвучку» або «Картинки» і перетягніть файл туди.");
+  if (files.length) await take(files);
+});

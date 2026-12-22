@@ -1,0 +1,7 @@
+﻿До Студії вкладено програми інших авторів. Вони безкоштовні й поширюються на своїх умовах:
+
+FFmpeg 7.1.1 (full build, gyan.dev) — GNU GPL v3. Збірка і код: https://www.gyan.dev/ffmpeg/builds/ , https://ffmpeg.org
+edge-tts 7.4.2 — умови лежать у resources\app\python\packages\edge_tts-7.4.2.dist-info. Код: https://github.com/rany2/edge-tts
+Python — Python Software Foundation License, resources\app\python\LICENSE.txt
+Electron і Chromium — LICENSE і LICENSES.chromium.html
+Бібліотеки Node.js — ліцензії лежать у папках resources\app\node_modules

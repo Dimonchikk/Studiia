@@ -1,0 +1,77 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'installer/**', '.github/workflows/build.yml']
+  pull_request:
+    paths: ['app/**', 'installer/**', '.github/workflows/build.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версія для чернетки релізу, наприклад 2.2.1 (порожньо = лише збірка)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check version
+        if: inputs.version != ''
+        shell: pwsh
+        env:
+          WANTED: ${{ inputs.version }}
+        run: |
+          $code = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          if ($code -ne $env:WANTED) { throw "У коді версія $code, а введено $env:WANTED" }
+      - name: NSIS
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+      - name: Build
+        shell: pwsh
+        run: ./installer/build.ps1
+      - name: Install and test
+        shell: pwsh
+        run: ./installer/test.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studiia-setup
+          path: dist/*
+          compression-level: 0
+          retention-days: 14
+
+  draft:
+    needs: build
+    if: inputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studiia-setup
+          path: dist
+      - name: Notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: awk -v v="## $VERSION" '$0==v{f=1;next} f&&/^## /{exit} f' CHANGES.md > notes.md && cat notes.md && test -s notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Студія ${{ inputs.version }}
+          body_path: notes.md
+          draft: true
+          files: dist/*

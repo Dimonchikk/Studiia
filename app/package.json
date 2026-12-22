@@ -1,0 +1,10 @@
+{
+  "name": "video-studio",
+  "productName": "Студія",
+  "version": "2.2.1",
+  "description": "Студія: відео зі сценарію, озвучка тексту, картинки за промтами",
+  "main": "electron/main.js",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0"
+  }
+}

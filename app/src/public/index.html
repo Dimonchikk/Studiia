@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Студія</title>
+<link rel="icon" href="/favicon.ico">
+<script>
+  // Before the first paint: "system" becomes light or dark.
+  document.documentElement.dataset.mode = document.documentElement.dataset.theme === "system"
+    ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : document.documentElement.dataset.theme;
+</script>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body data-section="video">
+<header>
+  <div class="logo"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 6 3.5z"></path></svg></span></div>
+  <h1>Студія</h1>
+  <span class="sub" id="sectionSub"></span>
+  <button class="iconbtn" id="themeBtn" aria-label="Світла або темна тема" title="Світла або темна тема"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button>
+</header>
+<div class="frame">
+<nav class="rail" aria-label="Розділи">
+  <button data-section="video"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9.2 5 2.8-5 2.8z"/></svg>Відео<span class="busy" data-busy="video" hidden></span></button>
+  <button data-section="voice"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>Озвучка<span class="busy" data-busy="voice" hidden></span></button>
+  <button data-section="pictures"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Картинки<span class="busy" data-busy="images" hidden></span></button>
+  <span class="gap"></span>
+  <button data-section="troubles"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>Помилки<span class="count" id="troubleCount" hidden></span></button>
+  <button data-section="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Налаштування<span class="dot" id="settingsDot" hidden></span></button>
+</nav>
+
+<div class="page" data-page="video">
+<div class="subbar"><nav class="tabs" aria-label="Вкладки відео">
+  <button data-tab="project"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Проєкт</button>
+  <button data-tab="check"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/></svg>Перевірка</button>
+  <button data-tab="bible"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Біблія світу</button>
+</nav>
+<div class="headbtns">
+    <button id="verify">Перевірити</button>
+    <button class="danger" id="stop" title="Зупиняє проєкт, який робиться, і очищає чергу" disabled>■ Стоп</button>
+    <button id="startAll" disabled>▶ Усі по черзі</button>
+    <button class="primary" id="start" title="Робить вибраний проєкт. На готовому догенерує тільки те, чого бракує">▶ Старт</button>
+  </div>
+</div>
+<div class="shell">
+<aside class="left">
+  <h2>Проєкти</h2>
+  <div class="leftbtns">
+    <button id="addScripts" class="add">+ Додати .txt</button>
+    <button id="removeProject" class="danger" disabled>✕ Видалити</button>
+    <button id="newProject">Вставити текст</button>
+    <button id="openFolder">Відкрити папку</button>
+  </div>
+  <input type="file" id="fileInput" accept=".txt" multiple hidden>
+  <div id="removeAsk" hidden>
+    <div id="removeText"></div>
+    <div class="row"><button id="removeNo">Скасувати</button><button id="removeYes" class="danger">Так, видалити</button></div>
+  </div>
+  <div id="projectList" role="group" aria-label="Список проєктів"></div>
+  <div class="drophint"><span class="idle">Перетягніть сюди сценарії .txt</span><span class="over">Відпустіть — додам у список</span></div>
+  <h2>Журнал</h2>
+  <div id="log"></div>
+</aside>
+<main>
+
+<div class="banner" id="keysBanner" hidden>
+  <span><b>Спершу впишіть ключі.</b> <span id="keysMissing"></span></span>
+  <a href="#sec-keys">Перейти до ключів</a>
+</div>
+
+<div class="banner calm" id="queueBanner" hidden>
+  <span><b id="queueTitle"></b> <span id="queueWhy"></span></span>
+  <span class="bannerbtns"><button class="primary" id="queueGo">Продовжити</button><button id="queueClear">Очистити чергу</button></span>
+</div>
+
+<div class="tab" data-tab="project">
+<p class="hint" id="forWhat"></p>
+<div class="barsbox"><div class="bars">
+  <div class="bar" data-stage="lines"><b>Рядки</b><div class="num">—</div><div class="track"><div class="fill"></div></div></div>
+  <div class="bar" data-stage="bible"><b>Біблія світу</b><div class="num">—</div><div class="track"><div class="fill"></div></div></div>
+  <div class="bar" data-stage="prompts"><b>Промти</b><div class="num">—</div><div class="track"><div class="fill"></div></div></div>
+  <div class="bar" data-stage="audio"><b>Озвучка</b><div class="num">—</div><div class="track"><div class="fill"></div></div></div>
+  <div class="bar" data-stage="image"><b>Картинки</b><div class="num">—</div><div class="track"><div class="fill"></div></div></div>
+  <div class="bar" data-stage="video"><b>Відео</b><div class="num">—</div><div class="track"><div class="fill"></div></div></div>
+</div></div>
+
+<div id="sec-media"><div class="duo">
+<section>
+  <div class="sechead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><h2>Озвучка</h2><input type="checkbox" class="switch" id="withAudio" aria-label="Робити озвучку" title="Робити озвучку"></div>
+  <div class="fields">
+    <div class="field" style="--name:62px"><label for="voiceLang">Мова</label><select id="voiceLang"><option value="auto">Авто</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="field withplay" style="--name:66px"><label for="voice">Голос</label><select id="voice"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><button class="play" id="preview" aria-label="Прослухати голос" title="Прослухати голос"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button><audio id="player" hidden></audio></div>
+    <div class="field" style="--name:96px" title="Від −50 до 100 %. 0 — звичайна швидкість"><label for="rate">Швидкість</label><input id="rate" type="number" min="-50" max="100" step="5"><span class="unit">%</span></div>
+    <div class="field" style="--name:88px" title="Від −50 до 50 %. 0 — звичайна гучність"><label for="volume">Гучність</label><input id="volume" type="number" min="-50" max="50" step="5"><span class="unit">%</span></div>
+  </div>
+  <p class="hint" id="langHint"></p>
+</section>
+<section>
+  <div class="sechead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><h2>Картинки</h2></div>
+  <div class="fields">
+    <div class="field wide" id="styleField" style="--name:64px"><label for="style">Стиль</label><select id="style"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><svg class="lock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <div class="field" style="--name:76px"><label for="format">Формат</label><select id="format"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="field" style="--name:100px" title="Скільки картинок малювати одночасно через Cloudflare, від 1 до 10. Для Google Flow це задається у вкладці «Генератори картинок»"><label for="concurrency">Одночасно</label><input id="concurrency" type="number" min="1" max="10"></div>
+  </div>
+  <p class="hint" id="styleHint"></p>
+</section>
+</div></div>
+
+<section id="sec-video" class="wideblock">
+  <div class="sechead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 12h18"/></svg><h2>Відео</h2><input type="checkbox" class="switch" id="withVideo" aria-label="Монтувати відео після картинок" title="Коли всі рядки мають mp3 і картинку, «Старт» сам змонтує final_video.mp4 у папці проєкту"></div>
+  <div class="line4">
+    <div class="field" style="--name:76px"><label for="layout">Вигляд</label><select id="layout" title="По дві картинки на розмитому фоні або по одній на весь екран 16:9"><option value="panels">По дві картинки</option><option value="full">На весь екран</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="field flip"><label for="subtitles">Субтитри</label><input type="checkbox" class="switch" id="subtitles"></div>
+    <button id="openMontage" title="Відкриває папку, спільну для всіх відео. music — будь-які mp3 для фону, talking_logo — open.png і closed.png. Порожні папки — відео без музики і логотипа"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>Музика і логотип</button>
+    <button id="openVideo" class="primary" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Відкрити відео</button>
+  </div>
+</section>
+
+<section id="sec-script" class="wideblock">
+  <div class="sechead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><h2>Сценарій</h2><span id="scriptInfo"></span></div>
+  <div class="line4">
+    <div class="field" id="nameField" style="--name:72px"><label for="projectName">Назва</label><input id="projectName" placeholder="наприклад: The Duke Came"></div>
+    <div class="field" style="--name:92px" title="По реченнях — програма сама ділить текст на кадри. Рядок = кадр — якщо текст уже поділений"><label for="splitMode">Розбивка</label><select id="splitMode"><option value="auto">По реченнях</option><option value="asis">Рядок = кадр</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><svg class="lock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <div class="field chars" style="--name:44px" title="Коротші речення приєднуються до наступного"><label for="splitMin">Від</label><input id="splitMin" type="number" min="0" max="400"><span class="unit">символів</span></div>
+    <div class="field chars" style="--name:40px" title="Довші речення діляться на кілька рядків"><label for="splitMax">До</label><input id="splitMax" type="number" min="40" max="600"><span class="unit">символів</span></div>
+  </div>
+  <textarea id="script" aria-label="Текст сценарію" placeholder="Вставте текст тією мовою, якою має бути озвучка, — або перетягніть файли .txt у вікно…"></textarea>
+  <div class="line folder two filefolder">
+    <div class="field folderfield" style="--name:72px" title="Сюди складаються озвучка, картинки і готове відео цього проєкту. Змінити можна до «Старт»"><label for="projectFolder">Папка</label><input id="projectFolder" readonly></div>
+    <button id="projectPick">Вибрати…</button>
+  </div>
+  <button id="saveTyped">Додати в список</button>
+</section>
+
+</div>
+
+<div class="tab" data-tab="check" hidden>
+<section id="sec-check">
+  <h2>Перевірка</h2>
+  <div id="verdict"></div>
+  <ul id="problems" class="hint"></ul>
+  <div style="overflow-x: auto">
+  <table id="table"><thead><tr><th>№</th><th>Текст і промт</th><th>Промт</th><th>mp3</th><th>Кадр</th><th></th></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+</div>
+
+<div class="tab" data-tab="bible" hidden>
+<section id="sec-bible">
+  <details id="bibleBox" open><summary>Біблія світу</summary><pre class="bible" id="bible">Ще немає.</pre></details>
+  <div id="sheetsBox" hidden>
+    <h2 style="margin: 18px 0 6px">Листи персонажів</h2>
+    <p class="hint" style="margin: 0 0 12px">Ці картинки йдуть зразком у кожен кадр із героєм. Не подобається вигляд — видаліть файл у папці проєкту «персонажі» до генерації кадрів, і «Старт» намалює його знову.</p>
+    <div class="sheets" id="sheets"></div>
+  </div>
+</section>
+
+</div>
+
+</main>
+</div>
+</div>
+
+<!-- filled by batch.js -->
+<div class="page" data-page="voice" id="voicePage" hidden></div>
+<div class="page" data-page="pictures" id="picturesPage" hidden></div>
+
+<div class="page plain" data-page="troubles" hidden><main>
+<div class="tab" data-tab="troubles">
+<section id="sec-troubles">
+  <h2>Помилки</h2>
+  <p class="hint" style="margin-top: -6px">Що траплялося під час роботи і чим закінчилось. Список зберігається, навіть якщо закрити програму: вранці тут видно всю ніч.</p>
+  <div class="row"><button id="openTroubles">Відкрити файлом</button><button id="clearTroubles">Почати новий список</button></div>
+  <div id="troubleList"></div>
+</section>
+</div>
+</main></div>
+
+<div class="page plain" data-page="settings" hidden>
+<div class="subbar"><nav class="tabs" aria-label="Вкладки налаштувань">
+  <button data-tab="keys"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>Ключі<span class="dot" id="keysDot" hidden></span></button>
+  <button data-tab="images"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Генератори картинок<span class="dot" id="genDot" hidden></span></button>
+  <button data-tab="ai"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Claude і GPT</button>
+  <button data-tab="look"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>Вигляд і папки</button>
+</nav></div>
+<main>
+<div class="tab" data-tab="keys">
+<section class="keys" id="sec-keys">
+  <h2>Ключі</h2>
+  <p class="hint" style="margin-top: -6px">Для роботи потрібні два ключі: один для тексту (біблія світу і промти) і ключ Cloudflare або проєкт Google Flow для картинок. Впишіть їх один раз — програма запам'ятає.</p>
+
+  <div class="step">
+    <div class="stepnum" id="step1num">1</div>
+    <div class="stepbody">
+      <h3>Текст: хто пише біблію світу і промти</h3>
+      <select id="provider" hidden>
+        <option value="inworld">Inworld — один баланс, будь-яка модель</option>
+        <option value="whitetools">WhiteTools (whitetools.dev)</option>
+        <option value="anthropic">Claude напряму (platform.claude.com)</option>
+      </select>
+      <div class="svcs" role="radiogroup" aria-label="Сервіс для тексту">
+        <div class="svc" data-provider="inworld"><label class="genpick"><input type="radio" name="textService" value="inworld"> <b>Inworld</b><span class="chip" data-svc-chip></span></label>
+          <p class="hint">Один баланс, будь-яка модель</p><button type="button" class="connect" data-name="Inworld" data-site="https://platform.inworld.ai/api-keys" data-focus="inworldKey" data-tip="Створіть ключ (Create Inworld API key), скопіюйте і вставте в поле «Ключ Inworld».">Підключити Inworld ↗</button></div>
+        <div class="svc" data-provider="whitetools"><label class="genpick"><input type="radio" name="textService" value="whitetools"> <b>WhiteTools</b><span class="chip" data-svc-chip></span></label>
+          <p class="hint">Один баланс, кілька моделей</p><button type="button" class="connect" data-name="WhiteTools" data-site="https://whitetools.dev" data-focus="whitetoolsKey" data-tip="Увійдіть, створіть API-ключ (починається на wt_), скопіюйте і вставте в поле «Ключ WhiteTools».">Підключити WhiteTools ↗</button></div>
+        <div class="svc" data-provider="anthropic"><label class="genpick"><input type="radio" name="textService" value="anthropic"> <b>Claude</b><span class="chip" data-svc-chip></span></label>
+          <p class="hint">Напряму від Anthropic</p><button type="button" class="connect" data-name="Claude" data-site="https://platform.claude.com/settings/keys" data-focus="anthropicKey" data-tip="Натисніть Create key, скопіюйте ключ (починається на sk-ant-) і вставте в поле «Ключ Claude API».">Підключити Claude ↗</button></div>
+      </div>
+      <div class="row">
+    <label class="for-inworld">Ключ Inworld <span><span class="chip" id="kInworld">—</span></span>
+      <input id="inworldKey" type="password" autocomplete="off" placeholder="вставте ключ сюди"></label>
+    <label class="for-whitetools">Ключ WhiteTools <span><span class="chip" id="kWhitetools">—</span></span>
+      <input id="whitetoolsKey" type="password" autocomplete="off" placeholder="wt_… вставте ключ сюди"></label>
+    <label class="for-gateway">Модель <span><span class="chip" id="kModel">—</span></span>
+      <input id="llmModel" list="llmModels" autocomplete="off" spellcheck="false" style="width:300px" placeholder="anthropic/claude-opus-5-5">
+      <datalist id="llmModels"></datalist></label>
+    <label class="for-anthropic">Ключ Claude API <span><span class="chip" id="kAnthropic">—</span></span>
+      <input id="anthropicKey" type="password" autocomplete="off" placeholder="sk-ant-… вставте ключ сюди"></label>
+      </div>
+      <details class="howto-key for-whitetools"><summary>Де взяти ключ WhiteTools?</summary>
+        <ol><li>Відкрийте <a href="https://whitetools.dev" target="_blank" rel="noopener">whitetools.dev</a>, зареєструйтесь і поповніть баланс.</li>
+        <li>У кабінеті створіть API-ключ — він починається на <b>wt_</b>.</li>
+        <li>Скопіюйте його і вставте в поле «Ключ WhiteTools». Модель можна лишити <b>claude-sonnet-5-5</b>.</li></ol></details>
+      <details class="howto-key for-inworld"><summary>Де взяти ключ Inworld?</summary>
+        <ol><li>Відкрийте <a href="https://platform.inworld.ai/api-keys" target="_blank" rel="noopener">platform.inworld.ai</a> і увійдіть.</li>
+        <li>Розділ <b>API Keys</b> → створіть ключ і скопіюйте його.</li>
+        <li>Вставте в поле «Ключ Inworld». Безкоштовний тариф Inworld не підходить: біблія світу — довгий текст, потрібен платний.</li></ol></details>
+      <details class="howto-key for-anthropic"><summary>Де взяти ключ Claude?</summary>
+        <ol><li>Відкрийте <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a>, увійдіть і поповніть баланс (Billing).</li>
+        <li><b>Settings → API keys → Create key</b>, скопіюйте ключ (починається на <b>sk-ant-</b>).</li>
+        <li>Вставте в поле «Ключ Claude API».</li></ol></details>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="stepnum" id="step2num">2</div>
+    <div class="stepbody">
+      <h3>Картинки</h3>
+      <div class="row">
+        <span>Генератор: <b id="genName">—</b></span>
+        <a class="linkbtn" href="#sec-images">Вибрати і налаштувати у вкладці «Генератори картинок»</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="stepnum">3</div>
+    <div class="stepbody">
+      <h3>Зберегти</h3>
+      <div class="row">
+    <button class="primary" id="saveKeys">Зберегти і перевірити</button>
+    <span class="hint">Біля полів мають з'явитися зелені позначки «✓ працює» і «✓ відповідає».</span>
+      </div>
+    </div>
+  </div>
+  <p class="hint" id="modelHint" style="color: var(--bad)"></p>
+  <p class="hint">«Зберегти і перевірити» надсилає обраній моделі одне слово (менше цента), тож «✓ відповідає» означає, що модель справді працює на вашому тарифі.
+    Яка модель написала біблію і промти — видно в журналі, у звіті і під таблицею перевірки.</p>
+  <p class="hint">Ключі не показуються на екрані і зберігаються тільки на цьому комп'ютері (Документи\Студія\.env). Поля після збереження очищуються.</p>
+</section>
+</div>
+
+<div class="tab" data-tab="images" hidden>
+<section class="keys" id="sec-images">
+  <h2>Генератори картинок</h2>
+  <p class="hint" style="margin-top: -6px">Виберіть, хто малює картинки для проєктів. Налаштування кожного генератора зберігаються окремо, тож перемикатися можна будь-коли: «Старт» візьме той, що позначений.</p>
+  <div class="gens">
+    <div class="gen" data-gen="cloudflare">
+      <label class="genpick"><input type="radio" name="imageProvider" value="cloudflare"> <b>Cloudflare FLUX</b> <span class="chip" id="kCloudflare">—</span></label>
+      <p class="hint">Через ключі (API). Безкоштовний денний ліміт, кілька картинок одночасно.</p>
+      <div class="row"><button type="button" class="connect" data-name="Cloudflare" data-site="https://dash.cloudflare.com/?to=/:account/ai/workers-ai" data-focus="cfAccount" data-tip="Натисніть Use REST API. Там є і Account ID, і кнопка для токена: скопіюйте обидва і вставте в поля.">Підключити Cloudflare ↗</button></div>
+      <div class="row">
+        <label>Account ID <input id="cfAccount" type="password" autocomplete="off" placeholder="32 символи, вставте сюди"></label>
+        <label>API токен <input id="cfToken" type="password" autocomplete="off" placeholder="вставте токен сюди"></label>
+      </div>
+      <details class="howto-key"><summary>Де взяти Account ID і токен Cloudflare?</summary>
+        <ol><li>Зареєструйтесь на <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">cloudflare.com</a> (безкоштовно) і увійдіть у <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a>.</li>
+        <li><b>Account ID</b> — це 32 букви й цифри в адресному рядку одразу після <b>dash.cloudflare.com/</b> (або меню акаунта → <b>Copy account ID</b>).</li>
+        <li><b>Токен</b>: відкрийте <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">My Profile → API Tokens</a> → <b>Create Token</b> → шаблон <b>Workers AI</b> → <b>Use template</b> → <b>Continue to summary</b> → <b>Create Token</b>.</li>
+        <li>Скопіюйте токен (Cloudflare показує його лише один раз) і вставте в поле «API токен».</li></ol></details>
+    </div>
+    <div class="gen" data-gen="flow">
+      <label class="genpick"><input type="radio" name="imageProvider" value="flow"> <b>Google Flow</b> <span class="chip" id="kFlow">—</span></label>
+      <p class="hint">Ваш проєкт у Flow (Nano Banana тощо), за підпискою Google AI. Програма сама вписує промти у Flow в окремому вікні браузера. Одна картинка ~20 с, кілька робляться одночасно.</p>
+      <div class="row"><button type="button" class="connect" data-name="Google Flow" data-site="https://flow.google.com" data-focus="flowUrl" data-tip="Створіть або відкрийте проєкт, скопіюйте адресу з адресного рядка і вставте в поле «Посилання на проєкт».">Підключити Google Flow ↗</button><button id="openFlow" type="button" title="Коли посилання вже вписане: вхід у Google у вікні Студії">Увійти в Google</button></div>
+      <div class="row">
+        <label>Посилання на проєкт <input id="flowUrl" autocomplete="off" spellcheck="false" style="width:360px" placeholder="https://flow.google.com/project/…"></label>
+      </div>
+      <div class="row">
+        <label>Модель картинок
+          <select id="flowModel">
+            <option value="">Як вибрано у Flow</option>
+            <option value="Nano Banana 3">Nano Banana 3 — найкраща якість</option>
+            <option value="Nano Banana 2.1">Nano Banana 2.1</option>
+            <option value="Nano Banana 2 Lite">Nano Banana 2 Lite — легша</option>
+          </select></label>
+        <label><span><input type="checkbox" id="flowSheets"> Листи персонажів</span><span class="hint">однакові герої в усіх кадрах; +1 картинка на героя</span></label>
+        <label>Вкладок одночасно
+          <select id="flowTabs">
+            <option value="1">1 вкладка</option>
+            <option value="2">2 вкладки</option>
+            <option value="3">3 вкладки</option>
+            <option value="4">4 вкладки</option>
+          </select></label>
+        <label>Промтів на вкладку
+          <select id="flowPerTab">
+            <option value="1">1 — по одному</option>
+            <option value="2">2 одночасно</option>
+            <option value="3">3 одночасно</option>
+            <option value="4">4 одночасно</option>
+          </select></label>
+        <label>Пауза між промтами, с
+          <input id="flowGap" type="number" min="0" max="120" step="1" style="width:110px"></label>
+        <span class="hint" id="flowSpeed"></span>
+      </div>
+      <details class="howto-key"><summary>Як працює Google Flow?</summary>
+        <ol><li>Відкрийте <a href="https://flow.google.com" target="_blank" rel="noopener">flow.google.com</a> у звичайному браузері, створіть проєкт і скопіюйте його адресу з адресного рядка. Вставте її в поле вище.</li>
+        <li>Натисніть <b>«Зберегти і перевірити»</b>, потім <b>«Увійти в Google»</b>. Відкриється окреме вікно Chrome (або Edge) з окремим профілем Студії: увійдіть там у свій Google-акаунт (той, якому належить проєкт), дочекайтесь, поки відкриється проєкт, і <b>закрийте це вікно</b>. Вхід запам'ятається; ваш звичайний Chrome це не зачіпає.</li>
+        <li>Під час «Старту» програма сама відкриє Flow у цьому профілі, впише кожен промт і збереже картинку як <b>N.jpg</b>. Те вікно під час генерації не закривайте (згорнути можна).</li>
+        <li>Програма сама вибирає у Flow: «Зображення», <b>x1</b>, формат з налаштувань проєкту і модель з поля «Модель картинок» («Як вибрано у Flow» — не чіпає модель). Якість (1K/2K) лишається та, що ви вибрали у Flow.</li>
+        <li>Генерації рахуються вашою підпискою Google AI так само, як коли ви працюєте у Flow вручну.</li>
+        <li>У Flow промти вписує програма, і Google це може помітити. Якщо у Flow з'явиться <b>«Ми помітили незвичні дії»</b>, натисніть «Стоп» і зачекайте або перейдіть на Cloudflare: повторні спроби можуть призвести до обмеження акаунта.</li></ol></details>
+    </div>
+  </div>
+  <div class="row" style="margin-top: 16px">
+    <button class="primary" id="saveImages">Зберегти і перевірити</button>
+    <span class="hint">Біля позначеного генератора має з'явитися зелена позначка.</span>
+  </div>
+</section>
+
+</div>
+
+<div class="tab" data-tab="ai" hidden>
+<section id="sec-ai">
+  <h2>Підключити Студію до Claude і ChatGPT (MCP)</h2>
+  <p class="hint" style="margin-top: -6px">ШІ зможе сам додавати в Студію тексти, промти й сценарії, запускати роботу і дивитися готові картинки. Підключіть один застосунок або обидва.</p>
+  <div class="gens">
+    <div class="gen" data-ai="claude">
+      <div class="sechead"><b style="font-size: 15px">Claude</b><span class="chip" data-a="chip" style="margin-left: auto">—</span></div>
+      <p class="hint">Застосунок Claude для Windows.</p>
+      <ol class="aisteps"><li>Закрийте Claude повністю: значок біля годинника → вихід.</li><li>Натисніть «Підключити».</li><li>Відкрийте Claude і напишіть, що зробити.</li></ol>
+      <div class="row"><button class="primary" data-a="on">Підключити</button><button class="danger" data-a="off" hidden>Відключити</button></div>
+      <details class="howto-key"><summary>Підключити вручну</summary>
+        <p class="hint">Claude Code: вставте в термінал</p><pre class="codebox" data-a="command"></pre><button data-copyof="command">Скопіювати</button>
+        <p class="hint">Або додайте у файл claude_desktop_config.json</p><pre class="codebox" data-a="config"></pre><button data-copyof="config">Скопіювати</button></details>
+    </div>
+    <div class="gen" data-ai="gpt">
+      <div class="sechead"><b style="font-size: 15px">ChatGPT</b><span class="chip" data-a="chip" style="margin-left: auto">—</span></div>
+      <p class="hint">Застосунок ChatGPT для Windows і Codex. Для браузера дивіться нижче.</p>
+      <ol class="aisteps"><li>Закрийте ChatGPT повністю: значок біля годинника → вихід.</li><li>Натисніть «Підключити».</li><li>Відкрийте ChatGPT і напишіть, що зробити.</li></ol>
+      <div class="row"><button class="primary" data-a="on">Підключити</button><button class="danger" data-a="off" hidden>Відключити</button></div>
+      <details class="howto-key"><summary>Підключити вручну</summary>
+        <p class="hint">Codex: вставте в термінал</p><pre class="codebox" data-a="command"></pre><button data-copyof="command">Скопіювати</button>
+        <p class="hint">Або додайте у файл .codex\config.toml</p><pre class="codebox" data-a="config"></pre><button data-copyof="config">Скопіювати</button></details>
+    </div>
+  </div>
+</section>
+<section id="sec-remote">
+  <div class="sechead" style="margin-bottom: 6px"><h2>З телефона і браузера</h2><span class="chip" id="rChip">—</span></div>
+  <p class="hint" style="margin: 0">Пишете Claude з телефона «озвуч цей текст», а комп'ютер удома все робить. Комп'ютер має бути ввімкнений, Студія відкрита.</p>
+  <div id="rOff">
+    <div class="step"><div class="stepnum" id="rStep1">1</div><div class="stepbody"><h3>Встановіть Tailscale і увійдіть у нього</h3>
+      <p class="hint" style="margin: 0">Безкоштовна програма, яка дає комп'ютеру адресу в інтернеті: <a class="linkbtn" href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a></p></div></div>
+    <div class="step"><div class="stepnum">2</div><div class="stepbody"><h3>Увімкніть доступ</h3>
+      <div class="row" style="align-items: center"><button class="primary" id="rOn">Увімкнути</button><span class="hint" id="rHint">Студія покаже адресу і пароль.</span></div></div></div>
+  </div>
+  <div id="rOnBox" hidden>
+    <div class="copyline"><span>Адреса</span><code id="rUrl"></code><button id="rCopyUrl">Копіювати</button></div>
+    <div class="copyline"><span>Пароль</span><code id="rPass"></code><button id="rCopyPass">Копіювати</button><button id="rNew">Новий пароль</button></div>
+    <p class="hint" id="rReach"></p>
+    <ol class="aisteps"><li><b>Claude:</b> Налаштування → Конектори → «Додати власний конектор», вставте адресу. Далі «Підключити» і пароль.</li>
+      <li><b>ChatGPT:</b> сторінка <b>chatgpt.com/plugins</b>, потрібен режим розробника. На деяких тарифах він дозволяє тільки читати, а не запускати.</li></ol>
+    <div class="row" style="align-items: center; margin-top: 16px"><button class="danger" id="rStop">Вимкнути доступ</button><span class="hint">Адресу бачить увесь інтернет, але без пароля вона нічого не робить. Нікому його не давайте.</span></div>
+  </div>
+</section>
+<section>
+  <h2 style="margin: 0 0 10px">Що написати, наприклад</h2>
+  <div class="says"><button data-copy>Подивись, що зараз у Студії</button><button data-copy>Напиши казку на 10 речень і озвуч її у Студії українською</button><button data-copy>Придумай 6 промтів про старий маяк і намалюй їх у Студії, формат 9:16</button></div>
+  <p class="hint">Ваших ключів ШІ не бачить і нічого видалити не може. Запуск відео витрачає гроші з вашого ключа для тексту, тому Claude чи ChatGPT мають запускати його, тільки коли ви просите.</p>
+</section>
+</div>
+
+<div class="tab" data-tab="look" hidden>
+<section id="sec-look">
+  <h2>Тема</h2>
+  <div class="looks" role="group" aria-label="Тема">
+    <button data-theme-pick="light"><i class="l"></i>Світла</button>
+    <button data-theme-pick="dark"><i class="d"></i>Темна</button>
+    <button data-theme-pick="system"><i class="s"></i>Як у Windows</button>
+  </div>
+</section>
+<section id="sec-folder" class="set">
+  <h2 style="margin: 0">Де створювати папки</h2>
+  <p class="hint" style="margin: 0">Усередині будуть «Відео», «Озвучка» і «Картинки», у них — папка на кожну роботу. Те, що вже зроблено, лишається на своєму місці.</p>
+  <div class="line folder two">
+    <div class="field folderfield" style="--name:72px"><label for="baseFolder">Папка</label><input id="baseFolder" spellcheck="false"></div>
+    <button id="basePick">Вибрати…</button>
+  </div>
+  <div class="row" style="align-items: center"><button id="baseStandard">Повернути робочий стіл</button><span class="hint" id="baseHint"></span></div>
+</section>
+<section id="sec-import">
+  <h2>Перенести зі старих програм</h2>
+  <p class="hint" style="margin-top: -6px">Робиться один раз. Старі файли залишаються на місці.</p>
+  <div class="step"><div class="stepbody"><h3>Озвучка: проєкти й улюблені голоси</h3>
+    <div class="row"><button id="importVoice">Вибрати файл</button><span class="hint">edge_tts_planner_state.json, лежить поруч з Озвучка.exe</span></div></div></div>
+  <div class="step"><div class="stepbody"><h3>FLUX генератор: ключі Cloudflare</h3>
+    <div class="row"><button id="importFlux">Вибрати файл</button><span class="hint">.env, лежить у папці FLUX_генератор</span></div></div></div>
+  <input type="file" id="importVoiceFile" accept=".json" hidden><input type="file" id="importFluxFile" hidden>
+</section>
+</div>
+</main></div>
+</div>
+
+<dialog id="askBox"><p id="askText"></p><div class="row"><button id="askNo">Скасувати</button><button class="primary" id="askYes">Так</button></div></dialog>
+<dialog id="voiceBox" aria-labelledby="voiceBoxTitle">
+  <div class="top">
+    <div class="sechead"><h2 id="voiceBoxTitle">Голос</h2><span class="hint" id="voiceCount"></span><button class="iconbtn" id="voiceClose" aria-label="Закрити">✕</button></div>
+    <div class="find">
+      <input id="voiceFind" type="search" placeholder="Пошук: ім'я або мітка" aria-label="Пошук голосу">
+      <select id="voiceFindLang" aria-label="Мова"></select>
+      <div class="seg" id="voiceSex" role="group" aria-label="Які голоси"><button data-sex="" aria-pressed="true">Усі</button><button data-sex="Male" aria-pressed="false">Чол.</button><button data-sex="Female" aria-pressed="false">Жін.</button><button data-sex="star" aria-pressed="false">★</button></div>
+    </div>
+  </div>
+  <div id="voiceList"></div>
+</dialog>
+<dialog id="bigBox" aria-label="Картинка"><img id="bigPic" alt=""><div class="cap"><button class="iconbtn" id="bigPrev" aria-label="Попередня">‹</button><p id="bigText"></p><button class="iconbtn" id="bigNext" aria-label="Наступна">›</button><button class="iconbtn" id="bigClose" aria-label="Закрити">✕</button></div></dialog>
+<div id="says" role="status" aria-live="polite"></div>
+
+<script src="/ui/common.js"></script>
+<script src="/ui/video.js"></script>
+<script src="/ui/batch.js"></script>
+</body>
+</html>
