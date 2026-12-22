@@ -50,10 +50,18 @@ foreach ($f in 'Studio.exe', 'resources\app\src\server.js', 'resources\app\pytho
     if (-not (Test-Path (Join-Path $payload $f))) { throw "У збірці немає $f" }
 }
 
+# Що саме належить програмі: за цим списком її прибирає інсталятор.
+$list = @('!macro RemoveProgramFiles DIR')
+foreach ($i in Get-ChildItem $payload -Force) { $list += if ($i.PSIsContainer) { "  RMDir /r `"`${DIR}\$($i.Name)`"" } else { "  Delete `"`${DIR}\$($i.Name)`"" } }
+# Файли версій до 2.2.
+foreach ($n in 'apply-changes.ps1', 'check-changes.js', 'install-studio.ps1') { $list += "  Delete `"`${DIR}\$n`"" }
+$list += '!macroend'
+[IO.File]::WriteAllLines("$build\files.nsh", $list, [Text.UTF8Encoding]::new($true))
+
 Write-Host '== Інсталятор (кілька хвилин)'
 $nsis = @((Get-Command makensis -ErrorAction SilentlyContinue).Source, "${env:ProgramFiles(x86)}\NSIS\makensis.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $nsis) { throw 'Не знайдено NSIS: choco install nsis' }
-& $nsis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DPAYLOAD=$payload" "/DOUT=$dist\Studiia-setup.exe" "$PSScriptRoot\studiia.nsi"
+& $nsis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DPAYLOAD=$payload" "/DLIST=$build\files.nsh" "/DOUT=$dist\Studiia-setup.exe" "$PSScriptRoot\studiia.nsi"
 $hash = (Get-FileHash "$dist\Studiia-setup.exe" -Algorithm SHA256).Hash.ToLower()
 Set-Content "$dist\Studiia-setup.exe.sha256" "$hash  Studiia-setup.exe"
 Write-Host ("Готово: {0:N0} МБ, SHA-256 {1}" -f ((Get-Item "$dist\Studiia-setup.exe").Length / 1MB), $hash)

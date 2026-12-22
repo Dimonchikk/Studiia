@@ -1145,6 +1145,15 @@ async function handle(req, res) {
     else remote.check();
     return sendJson(res, 200, { ...(await remote.status()), ...extra });
   }
+  if (route === "GET /api/uninstall") return sendJson(res, 200, { data: DATA_DIR, works: workFolders(), can: Boolean(hooks.canRemove && hooks.canRemove()) });
+  if (route === "POST /api/uninstall") {
+    const { data, works } = await readBody(req);
+    if (!hooks.canRemove || !hooks.canRemove()) throw new Error("Видалити програму звідси не вийде. Спробуйте «Параметри» Windows → «Програми» → «Студія».");
+    if (isRunning()) throw new Error("Зараз іде робота. Дочекайтеся кінця або натисніть «Стоп».");
+    sendJson(res, 200, { ok: true });
+    setTimeout(() => hooks.remove({ data: data === true, works: works === true ? workFolders() : [] }), 700);
+    return;
+  }
   if (route === "GET /api/update") return sendJson(res, 200, await update.check());
   if (route === "POST /api/update/install") {
     if (isRunning()) throw new Error("Зараз іде робота. Дочекайтеся кінця або натисніть «Стоп», тоді оновлюйте.");
@@ -1156,7 +1165,7 @@ async function handle(req, res) {
   if (route === "GET /api/ai") return sendJson(res, 200, aiStatus());
   if (route === "POST /api/ai/connect" || route === "POST /api/ai/disconnect") {
     const { who } = await readBody(req);
-    if (!Object.prototype.hasOwnProperty.call(aiLink, who)) return sendJson(res, 400, { error: "Невідомий застосунок" });
+    if (!Object.prototype.hasOwnProperty.call(aiLink, who) || who === "forget") return sendJson(res, 400, { error: "Невідомий застосунок" });
     if (url.pathname.endsWith("/connect")) aiLink[who].connect(DATA_DIR);
     else {
       aiLink[who].disconnect();
@@ -1394,13 +1403,23 @@ async function start({ port = 0 } = {}) {
   return url;
 }
 
+// The folders the program itself makes for finished work. A folder chosen for one job is the user's own: it stays.
+const workFolders = () => ["Відео", "Озвучка", "Картинки"].map(homeOf).filter((d) => fs.existsSync(d));
+
+// Before the program is removed: nothing of it may stay in Tailscale, Claude and ChatGPT.
+async function letGo() {
+  closeRun();
+  aiLink.forget();
+  await remote.disable().catch((error) => console.log(`Доступ з інтернету: ${error.message}`));
+}
+
 const hooks = { quit: () => {} }; // the window puts its own here
 
 function isRunning() {
   return run.running || Object.values(batches).some((b) => b.running);
 }
 
-module.exports = { hooks, start, isRunning, stopRun: closeRun, readLook, PROJECTS_DIR, DATA_DIR };
+module.exports = { hooks, letGo, standardFolder, start, isRunning, stopRun: closeRun, readLook, PROJECTS_DIR, DATA_DIR };
 
 // Started directly (ЗАПУСТИТИ.cmd or Студія.vbs): fixed port and a browser window.
 if (require.main === module) {

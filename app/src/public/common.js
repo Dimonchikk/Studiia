@@ -121,6 +121,27 @@ $("updateBtn").onclick = async () => {
 };
 findUpdate().catch(() => {}); // at the start quietly: only the dot
 
+// ---------- «Видалити Студію» ----------
+$("removeApp").onclick = async () => {
+  try {
+    const r = await api("/api/uninstall");
+    if (!r.can) return say("Видалити програму звідси не вийде. Спробуйте «Параметри» Windows → «Програми» → «Студія».");
+    $("removeDataPath").textContent = r.data;
+    $("removeWorksPath").textContent = r.works.join("\n") || "Поки нічого немає";
+    $("removeData").checked = true; $("removeWorks").checked = false; $("removeWorks").disabled = !r.works.length;
+    $("removeBox").showModal();
+    $("removeNo2").focus();
+  } catch (e) { say(e.message); }
+};
+$("removeNo2").onclick = () => $("removeBox").close();
+$("removeYes2").onclick = async () => {
+  $("removeYes2").disabled = true;
+  try {
+    await api("/api/uninstall", { data: $("removeData").checked, works: $("removeWorks").checked });
+    $("removeTitle").textContent = "Видаляю…";
+  } catch (e) { $("removeBox").close(); $("removeYes2").disabled = false; say(e.message); }
+};
+
 // A green dot on the section that works, a yellow one if it waits.
 function showBusy(kind, run) {
   const dot = document.querySelector(`[data-busy="${kind}"]`);

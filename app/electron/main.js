@@ -7,6 +7,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell, Menu, nativeTheme } = requir
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { spawn } = require("child_process");
 
 const APP_ROOT = path.resolve(__dirname, "..");
 const ICON = path.join(APP_ROOT, "studio.ico");
@@ -39,13 +40,19 @@ process.env.STUDIO_IMPORT_ENV = [
 
 // Everything the app prints goes to Documents\Студія\studio.log.
 const logStream = fs.createWriteStream(path.join(DATA_DIR, "studio.log"), { flags: "w" });
-const writeLog = (...args) => logStream.write(`${new Date().toISOString()}  ${args.map(String).join(" ")}\n`);
+const writeLog = (...args) => !logStream.writableEnded && logStream.write(`${new Date().toISOString()}  ${args.map(String).join(" ")}\n`);
 console.log = writeLog;
 console.error = writeLog;
 process.on("uncaughtException", (error) => writeLog(`Помилка: ${error && error.stack ? error.stack : error}`));
 
 const studio = require("../src/server");
 studio.hooks.quit = () => app.quit();
+const UNINSTALL = path.join(path.dirname(process.execPath), "uninstall.exe");
+studio.hooks.canRemove = () => process.platform === "win32" && fs.existsSync(UNINSTALL);
+studio.hooks.remove = (what) => removeProgram(what).catch((error) => {
+  dialog.showErrorBox("Студія", `Не вдалося видалити все.\n\n${error.message || error}`);
+  app.exit(1);
+});
 nativeTheme.themeSource = studio.readLook().theme;
 
 // The theme is switched in the page; the title bar with the window buttons is painted here.
@@ -188,7 +195,42 @@ app.on("before-quit", () => {
   studio.stopRun();
 });
 
-app.on("window-all-closed", () => app.quit());
+app.on("window-all-closed", () => {
+  if (!removing) app.quit();
+});
+
+// «Видалити Студію» in the settings. Files go to the Recycle Bin, keys and the Google sign-in are erased for good.
+let removing = false;
+async function removeProgram({ data, works }) {
+  removing = true;
+  quitting = true;
+  await studio.letGo();
+  if (mainWindow) mainWindow.destroy();
+  const left = [];
+  const toBin = async (dir) => {
+    if (!fs.existsSync(dir)) return;
+    try {
+      await shell.trashItem(dir);
+    } catch {
+      left.push(dir);
+    }
+  };
+  for (const dir of works) await toBin(dir);
+  if (works.length) {
+    try {
+      fs.rmdirSync(studio.standardFolder()); // only if nothing else is in it
+    } catch {}
+  }
+  if (data) {
+    await new Promise((resolve) => logStream.end(resolve));
+    for (const secret of [".env", "flow-browser"]) fs.rmSync(path.join(DATA_DIR, secret), { recursive: true, force: true, maxRetries: 5 });
+    process.chdir(os.tmpdir());
+    await toBin(DATA_DIR);
+  }
+  if (left.length) dialog.showMessageBoxSync({ type: "warning", title: "Студія", message: "Ці папки не вдалося прибрати, видаліть їх самі:", detail: left.join("\n") });
+  spawn(UNINSTALL, ["/NOW"], { detached: true, stdio: "ignore", cwd: os.tmpdir() }).unref();
+  setTimeout(() => app.exit(0), 300);
+}
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);

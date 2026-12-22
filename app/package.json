@@ -1,7 +1,7 @@
 {
   "name": "video-studio",
   "productName": "Студія",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Студія: відео зі сценарію, озвучка тексту, картинки за промтами",
   "main": "electron/main.js",
   "dependencies": {

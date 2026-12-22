@@ -157,4 +157,16 @@ const gpt = {
   }
 };
 
-module.exports = { claude, gpt };
+// For the removal of the program: our entries and our own copies of those files.
+function forget() {
+  for (const app of [claude, gpt]) {
+    try {
+      app.disconnect();
+    } catch (error) {
+      console.log(`Не прибрав Студію зі списку MCP: ${error.message}`);
+    }
+  }
+  for (const file of [...configFiles(), codexFile()]) fs.rmSync(`${file}.до-Студії`, { force: true });
+}
+
+module.exports = { claude, gpt, forget };

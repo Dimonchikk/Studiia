@@ -51,7 +51,51 @@ Start-Sleep 3
 Set-Content "$docs\test-keep.txt" 'x'
 Check ((Install) -eq 0) 'оновлення поверх'
 Check (-not (Test-Path "$dir.old")) 'стару версію прибрано'
+# Інша папка. У ній уже лежить чужий файл, тому програма має зробити собі окрему всередині.
+$mine = Join-Path $env:RUNNER_TEMP 'Мої файли'
+New-Item -ItemType Directory $mine | Out-Null
+Set-Content "$mine\чуже.txt" 'x'
+Check ((Start-Process $setup "/S /D=$mine" -Wait -PassThru).ExitCode -eq 0) 'встановлення у вибрану папку'
+$old = $dir
+$dir = "$mine\Студія"
+Check (Test-Path "$dir\Studio.exe") "програма у вибраній папці: $dir"
+Check (-not (Test-Path $old)) 'зі старої папки програму прибрано'
+Set-Content "$dir\чуже.txt" 'x'
+Check ((Install) -eq 0) 'оновлення без вибору папки'
+Check ((Test-Path "$dir\Studio.exe") -and -not (Test-Path $old)) 'оновлення пішло туди, де програма стоїть'
+Check ((Test-Path "$dir\чуже.txt") -and -not (Test-Path "$dir.old")) 'чужий файл у папці програми вцілів'
 Start-Process "$dir\uninstall.exe" "/S _?=$dir" -Wait
 Check (-not (Test-Path "$dir\Studio.exe")) 'видалення'
+Check ((Test-Path "$dir\чуже.txt") -and (Test-Path "$mine\чуже.txt")) 'чужі файли не зачеплено'
 Check (-not (Test-Path $key)) 'запис у «Програмах» прибрано'
 Check (Test-Path "$docs\test-keep.txt") 'Документи не зачеплено'
+
+# Кнопка «Видалити Студію» з усіма галочками.
+$dir = $old
+Check ((Install) -eq 0) 'встановлення знову'
+$claude = Join-Path $env:APPDATA 'Claude'
+New-Item -ItemType Directory -Force $claude | Out-Null
+Set-Content "$claude\claude_desktop_config.json" '{"mcpServers":{"inshe":{"command":"x"}}}'
+$works = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Студія'
+New-Item -ItemType Directory -Force "$works\Озвучка\Проба" | Out-Null
+Set-Content "$docs\.env" 'TEST=1'
+Start-Process "$dir\Studio.exe"
+$url = Get-StudioUrl
+Check $url 'програма відкрилася'
+$h = @{ 'x-studio' = '1' }
+Invoke-RestMethod "$url/api/ai/connect" -Method Post -Headers $h -ContentType 'application/json' -Body '{"who":"claude"}' | Out-Null
+Check ((Get-Content "$claude\claude_desktop_config.json" -Raw) -match 'studiia') 'Claude підключено'
+Invoke-RestMethod "$url/api/uninstall" | ConvertTo-Json -Compress
+Invoke-RestMethod "$url/api/uninstall" -Method Post -Headers $h -ContentType 'application/json' -Body '{"data":true,"works":true}' | Out-Null
+foreach ($i in 1..60) { if (-not (Test-Path $key)) { break }; Start-Sleep 1 }
+Start-Sleep 3
+if (Test-Path $docs) { Get-ChildItem $docs -Force -Recurse | Select-Object -First 20 FullName }
+Check (-not (Test-Path $key)) 'кнопка: запис у «Програмах» прибрано'
+Check (-not (Test-Path $dir)) 'кнопка: програму прибрано'
+Check (-not (Test-Path $docs)) 'кнопка: ключі й проєкти прибрано'
+Check (-not (Test-Path $works)) 'кнопка: готові роботи прибрано'
+Check (-not (Test-Path (Join-Path $env:APPDATA 'Студія'))) 'кнопка: кеш прибрано'
+Check (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Студія.lnk'))) 'кнопка: ярлик прибрано'
+$config = Get-Content "$claude\claude_desktop_config.json" -Raw
+Check (($config -notmatch 'studiia') -and ($config -match 'inshe')) 'кнопка: у Claude лишилося тільки чуже'
+Get-Process | Where-Object { $_.MainWindowTitle -like 'Студія*' } | Stop-Process -Force

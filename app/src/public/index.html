@@ -402,11 +402,23 @@
     <div class="row"><button id="importFlux">Вибрати файл</button><span class="hint">.env, лежить у папці FLUX_генератор</span></div></div></div>
   <input type="file" id="importVoiceFile" accept=".json" hidden><input type="file" id="importFluxFile" hidden>
 </section>
+<section id="sec-remove">
+  <h2>Видалити Студію</h2>
+  <p class="hint" style="margin-top: -6px">Прибирає програму, ярлики, адресу для Claude і підключення до Claude та ChatGPT. Що робити з вашими файлами, Студія спитає.</p>
+  <button class="danger" id="removeApp">Видалити Студію…</button>
+</section>
 </div>
 </main></div>
 </div>
 
 <dialog id="askBox"><p id="askText"></p><div class="row"><button id="askNo">Скасувати</button><button class="primary" id="askYes">Так</button></div></dialog>
+<dialog id="removeBox" aria-labelledby="removeTitle">
+  <h2 id="removeTitle">Видалити Студію?</h2>
+  <label><input type="checkbox" id="removeData" checked><span><b>Ключі, налаштування і проєкти</b><small id="removeDataPath"></small></span></label>
+  <label><input type="checkbox" id="removeWorks"><span><b>Готові відео, озвучку й картинки</b><small id="removeWorksPath"></small></span></label>
+  <p class="hint">Ключі стираються назовсім, решта файлів іде в Кошик. Папки, які ви вибирали для окремих робіт, залишаться.</p>
+  <div class="row"><button id="removeNo2">Скасувати</button><button class="danger" id="removeYes2">Видалити</button></div>
+</dialog>
 <dialog id="voiceBox" aria-labelledby="voiceBoxTitle">
   <div class="top">
     <div class="sechead"><h2 id="voiceBoxTitle">Голос</h2><span class="hint" id="voiceCount"></span><button class="iconbtn" id="voiceClose" aria-label="Закрити">✕</button></div>
