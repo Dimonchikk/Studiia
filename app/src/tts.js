@@ -50,6 +50,7 @@ function runWorker(args, input, timeoutMs = 120000) {
       if (code === 0) resolve(Buffer.concat(out).toString("utf8"));
       else reject(new Error(`Озвучка: ${err.trim().split(/\r?\n/).pop() || `код ${code}`}`));
     });
+    child.stdin.on("error", () => {}); // it may have closed already: its exit code tells the rest
     child.stdin.end(input === undefined ? "" : input, "utf8");
   });
 }

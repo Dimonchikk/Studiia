@@ -332,9 +332,19 @@
 </div>
 
 <div class="tab" data-tab="ai" hidden>
-<section id="sec-ai">
-  <h2>Підключити Студію до Claude і ChatGPT (MCP)</h2>
-  <p class="hint" style="margin-top: -6px">ШІ зможе сам додавати в Студію тексти, промти й сценарії, запускати роботу і дивитися готові картинки. Підключіть один застосунок або обидва.</p>
+<section id="sec-remote">
+  <div class="sechead" style="margin-bottom: 6px"><h2>Підключити до Claude</h2><span class="chip" id="rChip" style="margin-left: auto">—</span></div>
+  <p class="hint" style="margin: 0 0 14px">Claude зможе працювати у вашій Студії: озвучувати тексти, малювати картинки й робити відео. У браузері, на телефоні і в застосунку. Комп'ютер має бути ввімкнений, Студія відкрита.</p>
+  <ol class="aisteps"><li>У Claude відкрийте Налаштування → Конектори → «Додати власний конектор».</li>
+    <li>Назва — будь-яка (наприклад, Студія), у поле «URL-адреса сервера» вставте адресу нижче.</li>
+    <li>Натисніть «Підключити» і введіть пароль на сторінці, що відкриється.</li></ol>
+  <div class="copyline big"><code id="rUrl" class="empty">Тут буде адреса вашої Студії</code><button class="primary" id="rOn">Отримати адресу</button><button class="primary" id="rCopyUrl" hidden>Копіювати</button></div>
+  <div class="copyline" id="rPassLine" hidden><span>Пароль</span><code id="rPass"></code><button id="rCopyPass">Копіювати</button><button id="rNew">Новий пароль</button></div>
+  <p class="hint" id="rReach" role="status"></p>
+  <div class="row" id="rStopLine" style="align-items: center; margin-top: 14px" hidden><button class="danger" id="rStop">Вимкнути доступ</button><span class="hint">Без пароля адреса нічого не робить. Нікому його не давайте.</span></div>
+</section>
+<details class="howto-key" id="sec-ai" style="margin: 0 0 16px"><summary>Інші способи: ChatGPT і застосунки на цьому комп'ютері</summary>
+  <p class="hint">Без адреси й пароля, але працює тільки в застосунку на цьому комп'ютері.</p>
   <div class="gens">
     <div class="gen" data-ai="claude">
       <div class="sechead"><b style="font-size: 15px">Claude</b><span class="chip" data-a="chip" style="margin-left: auto">—</span></div>
@@ -347,7 +357,7 @@
     </div>
     <div class="gen" data-ai="gpt">
       <div class="sechead"><b style="font-size: 15px">ChatGPT</b><span class="chip" data-a="chip" style="margin-left: auto">—</span></div>
-      <p class="hint">Застосунок ChatGPT для Windows і Codex. Для браузера дивіться нижче.</p>
+      <p class="hint">Застосунок ChatGPT для Windows і Codex. </p>
       <ol class="aisteps"><li>Закрийте ChatGPT повністю: значок біля годинника → вихід.</li><li>Натисніть «Підключити».</li><li>Відкрийте ChatGPT і напишіть, що зробити.</li></ol>
       <div class="row"><button class="primary" data-a="on">Підключити</button><button class="danger" data-a="off" hidden>Відключити</button></div>
       <details class="howto-key"><summary>Підключити вручну</summary>
@@ -355,25 +365,8 @@
         <p class="hint">Або додайте у файл .codex\config.toml</p><pre class="codebox" data-a="config"></pre><button data-copyof="config">Скопіювати</button></details>
     </div>
   </div>
-</section>
-<section id="sec-remote">
-  <div class="sechead" style="margin-bottom: 6px"><h2>З телефона і браузера</h2><span class="chip" id="rChip">—</span></div>
-  <p class="hint" style="margin: 0">Пишете Claude з телефона «озвуч цей текст», а комп'ютер удома все робить. Комп'ютер має бути ввімкнений, Студія відкрита.</p>
-  <div id="rOff">
-    <div class="step"><div class="stepnum" id="rStep1">1</div><div class="stepbody"><h3>Встановіть Tailscale і увійдіть у нього</h3>
-      <p class="hint" style="margin: 0">Безкоштовна програма, яка дає комп'ютеру адресу в інтернеті: <a class="linkbtn" href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a></p></div></div>
-    <div class="step"><div class="stepnum">2</div><div class="stepbody"><h3>Увімкніть доступ</h3>
-      <div class="row" style="align-items: center"><button class="primary" id="rOn">Увімкнути</button><span class="hint" id="rHint">Студія покаже адресу і пароль.</span></div></div></div>
-  </div>
-  <div id="rOnBox" hidden>
-    <div class="copyline"><span>Адреса</span><code id="rUrl"></code><button id="rCopyUrl">Копіювати</button></div>
-    <div class="copyline"><span>Пароль</span><code id="rPass"></code><button id="rCopyPass">Копіювати</button><button id="rNew">Новий пароль</button></div>
-    <p class="hint" id="rReach"></p>
-    <ol class="aisteps"><li><b>Claude:</b> Налаштування → Конектори → «Додати власний конектор», вставте адресу. Далі «Підключити» і пароль.</li>
-      <li><b>ChatGPT:</b> сторінка <b>chatgpt.com/plugins</b>, потрібен режим розробника. На деяких тарифах він дозволяє тільки читати, а не запускати.</li></ol>
-    <div class="row" style="align-items: center; margin-top: 16px"><button class="danger" id="rStop">Вимкнути доступ</button><span class="hint">Адресу бачить увесь інтернет, але без пароля вона нічого не робить. Нікому його не давайте.</span></div>
-  </div>
-</section>
+  <p class="hint"><b>ChatGPT у браузері:</b> сторінка chatgpt.com/plugins, потрібен режим розробника. Туди вставляється та сама адреса і той самий пароль, що й для Claude.</p>
+</details>
 <section>
   <h2 style="margin: 0 0 10px">Що написати, наприклад</h2>
   <div class="says"><button data-copy>Подивись, що зараз у Студії</button><button data-copy>Напиши казку на 10 речень і озвуч її у Студії українською</button><button data-copy>Придумай 6 промтів про старий маяк і намалюй їх у Студії, формат 9:16</button></div>

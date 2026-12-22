@@ -805,31 +805,46 @@ function showAi(now) {
     a("command").textContent = c.command; a("config").textContent = c.config;
   }
 }
-// From the phone and the browser.
+// The address for Claude, as for any connector.
+let rWant = false, rNote = ""; // rWant: the button was pressed, Tailscale is not ready yet
 function showRemote(r) {
   const on = r.enabled;
-  $("rOff").hidden = on; $("rOnBox").hidden = !on;
-  $("rStep1").textContent = r.tailscale.signedIn ? "✓" : "1"; $("rStep1").className = `stepnum ${r.tailscale.signedIn ? "done" : ""}`;
-  $("rChip").textContent = !on ? "вимкнено" : r.apps.length ? `✓ підключено: ${r.apps.map((a) => a.name + (a.seen ? `, ${clock(a.seen)}` : "")).join("; ")}` : r.reach === "bad" ? "✗ адреса не відповідає" : "увімкнено";
+  if (on) { rWant = false; rNote = ""; }
+  $("rOn").hidden = on; $("rCopyUrl").hidden = !on; $("rPassLine").hidden = !on; $("rStopLine").hidden = !on;
+  $("rChip").textContent = !on ? "не підключено" : r.apps.length ? `✓ підключено: ${r.apps.map((a) => a.name + (a.seen ? `, ${clock(a.seen)}` : "")).join("; ")}` : r.reach === "bad" ? "✗ адреса не відповідає" : "адреса готова";
   $("rChip").className = `chip ${!on ? "" : r.reach === "bad" ? "bad" : "ok"}`;
-  $("rUrl").textContent = r.url;
+  $("rUrl").textContent = on ? r.url : "Тут буде адреса вашої Студії"; $("rUrl").classList.toggle("empty", !on);
   $("rPass").textContent = r.password || "прихований: показується тільки після створення";
   $("rCopyPass").hidden = !r.password;
-  $("rReach").textContent = { ok: "✓ Адреса відповідає з інтернету.", wait: "Перевіряю адресу. Перший раз це може тривати кілька хвилин.", bad: "Адреса не відповідає. Перевірте, чи ввімкнений Tailscale, потім вимкніть і ввімкніть доступ." }[r.reach] || "";
+  $("rReach").innerHTML = on ? { ok: "✓ Адреса відповідає з інтернету.", wait: "Перевіряю адресу. Перший раз це може тривати кілька хвилин.", bad: "Адреса не відповідає. Перевірте, чи ввімкнений Tailscale, потім вимкніть і ввімкніть доступ." }[r.reach] || "" : rNote;
 }
 async function loadRemote() { try { showRemote(await api("/api/remote")); } catch (e) { say(e.message); } }
-$("rOn").onclick = async () => {
-  $("rOn").disabled = true; $("rOn").textContent = "Вмикаю…";
+const tailscaleLink = (href, text) => `<a class="linkbtn" target="_blank" rel="noopener" href="${esc(href)}">${text}</a>`;
+async function getAddress(pressed) {
+  if ($("rOn").disabled) return;
+  $("rOn").disabled = true; $("rOn").textContent = "Готую адресу…";
   try {
-    const r = await api("/api/remote/enable", {});
+    let r = await api("/api/remote");
+    if (!r.enabled && !r.tailscale.installed) {
+      rNote = `Адресу дає безкоштовна програма Tailscale, на цьому комп'ютері її немає. ${tailscaleLink("https://tailscale.com/download/windows", "Встановіть її")}, увійдіть у свій акаунт і поверніться сюди: адреса з'явиться сама.`;
+      if (pressed) window.open("https://tailscale.com/download/windows", "_blank", "noopener");
+    } else if (!r.enabled && !r.tailscale.signedIn) {
+      rNote = "Відкрийте Tailscale (значок біля годинника), увійдіть у свій акаунт і поверніться сюди: адреса з'явиться сама.";
+    } else if (!r.enabled) {
+      r = await api("/api/remote/enable", {});
+      if (r.approve) {
+        rNote = `Tailscale просить один раз дозволити доступ. ${tailscaleLink(r.approve, "Відкрийте цю сторінку")}, підтвердьте і поверніться сюди: адреса з'явиться сама.`;
+        if (pressed) window.open(r.approve, "_blank", "noopener");
+      }
+    }
     showRemote(r);
-    if (r.approve) {
-      $("rHint").innerHTML = `Tailscale просить дозвіл. <a class="linkbtn" target="_blank" rel="noopener" href="${esc(r.approve)}">Відкрийте цю сторінку</a>, дозвольте Funnel і натисніть «Увімкнути» ще раз.`;
-    } else $("rHint").textContent = "Студія покаже адресу і пароль.";
-  } catch (e) { say(e.message); } finally { $("rOn").disabled = false; $("rOn").textContent = "Увімкнути"; }
-};
+  } catch (e) { rWant = false; say(e.message); } finally { $("rOn").disabled = false; $("rOn").textContent = "Отримати адресу"; }
+}
+$("rOn").onclick = () => { rWant = true; getAddress(true); };
+// Back from the installer or from the Tailscale page: go on without another press.
+window.addEventListener("focus", () => { if (rWant && openedTab() === "ai") getAddress(false); });
 $("rStop").onclick = async () => {
-  if (!(await ask("Вимкнути доступ з інтернету? Claude і ChatGPT на телефоні та в браузері більше не зможуть працювати зі Студією. Пароль зникне.", "Вимкнути"))) return;
+  if (!(await ask("Вимкнути доступ з інтернету? Claude більше не зможе працювати зі Студією. Пароль зникне.", "Вимкнути"))) return;
   try { showRemote(await api("/api/remote/disable", {})); } catch (e) { say(e.message); }
 };
 $("rNew").onclick = async () => {
