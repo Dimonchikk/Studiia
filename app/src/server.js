@@ -915,7 +915,6 @@ async function batchApi(req, res, kind, action, url) {
 
 // Where mcp.js finds the running program: the port is new on every start.
 const MCP_PATH = path.join(DATA_DIR, "mcp.json");
-const aiSeen = { claude: 0, gpt: 0 }; // when each of them last came
 function tellPort(port) {
   try {
     fs.writeFileSync(MCP_PATH, `${JSON.stringify({ port })}\n`, "utf8");
@@ -923,7 +922,6 @@ function tellPort(port) {
     console.log(`Claude і ChatGPT не знайдуть програму: ${error.message}`);
   }
 }
-const aiStatus = () => Object.fromEntries(Object.entries(aiLink).map(([who, link]) => [who, { ...link.status(DATA_DIR), seen: aiSeen[who] }]));
 
 // From the phone and the browser (remote.js): off until the user turns it on.
 const remote = new Remote({ dir: DATA_DIR, tell: () => broadcast({ type: "remote" }), journal: batchTools.journal });
@@ -1126,12 +1124,6 @@ async function handle(req, res) {
   if (req.method === "POST" && req.headers["x-studio"] !== "1") return sendJson(res, 403, { error: "Forbidden" });
 
   if (route === "GET /api/mcp/hello") {
-    const name = url.searchParams.get("client") || "";
-    const who = /claude/i.test(name) ? "claude" : /codex|chatgpt|openai/i.test(name) ? "gpt" : "";
-    if (who) {
-      aiSeen[who] = Date.now();
-      broadcast({ type: "ai", who, seen: aiSeen[who] });
-    }
     return sendJson(res, 200, { app: "studiia" });
   }
   // What Claude or ChatGPT has added or changed appears in the window at once.
@@ -1161,17 +1153,6 @@ async function handle(req, res) {
     sendJson(res, 200, { ok: true });
     setTimeout(() => hooks.quit(), 700); // the installer waits until the program is closed
     return;
-  }
-  if (route === "GET /api/ai") return sendJson(res, 200, aiStatus());
-  if (route === "POST /api/ai/connect" || route === "POST /api/ai/disconnect") {
-    const { who } = await readBody(req);
-    if (!Object.prototype.hasOwnProperty.call(aiLink, who) || who === "forget") return sendJson(res, 400, { error: "Невідомий застосунок" });
-    if (url.pathname.endsWith("/connect")) aiLink[who].connect(DATA_DIR);
-    else {
-      aiLink[who].disconnect();
-      aiSeen[who] = 0;
-    }
-    return sendJson(res, 200, aiStatus());
   }
   if (route === "GET /") {
     // The theme is written into the page itself, so a light window does not flash dark while it loads.
@@ -1397,6 +1378,7 @@ async function start({ port = 0 } = {}) {
   const url = `http://${HOST}:${server.address().port}`;
   tellPort(server.address().port);
   remote.start();
+  aiLink.refresh(DATA_DIR);
   console.log(`Студія працює: ${url}`);
   // One real test of the chosen model at start (a fraction of a cent), so the window can show «✓ відповідає» right away.
   startupCheck = keyStatus(true, true).catch(() => {});

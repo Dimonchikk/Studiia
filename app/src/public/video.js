@@ -445,7 +445,6 @@ function connect() {
     if (ev.type === "state") setRun(ev.run);
     if (ev.type === "pause") { live.pauses = ev.pauses; showQueueBanner(); showLive(); }
     if (ev.type === "imported") refreshProjects().catch(() => {});
-    if (ev.type === "ai" && aiNow) showAi({ ...aiNow, [ev.who]: { ...aiNow[ev.who], seen: ev.seen } });
     if (ev.type === "update") updateText(`${ev.percent}%`);
     if (ev.type === "remote" && openedTab() === "ai") loadRemote();
     if (ev.type === "trouble") showTroubleCount(ev.unseen);
@@ -793,37 +792,33 @@ document.querySelectorAll('a[href^="#sec-"]').forEach((a) => (a.onclick = (e) =>
 }));
 
 // ---------- «Claude і GPT» ----------
-let aiNow = null;
-const aiCards = [...document.querySelectorAll("[data-ai]")];
-function showAi(now) {
-  aiNow = now;
-  for (const card of aiCards) {
-    const c = now[card.dataset.ai], a = (name) => card.querySelector(`[data-a="${name}"]`);
-    a("chip").textContent = c.seen ? `✓ на зв'язку, ${clock(c.seen)}` : c.connected ? "✓ підключено" : c.found ? "не підключено" : "не знайдено на комп'ютері";
-    a("chip").className = `chip ${c.seen || c.connected ? "ok" : ""}`;
-    a("on").textContent = c.connected ? "Підключити ще раз" : "Підключити";
-    a("off").hidden = !c.connected;
-    a("command").textContent = c.command; a("config").textContent = c.config;
-  }
-}
-// The address for Claude, as for any connector.
-let rWant = false, rNote = ""; // rWant: the button was pressed, Tailscale is not ready yet
+// One address and one password for both: a card for Claude and a card for ChatGPT.
+const linkCards = [...document.querySelectorAll("[data-link]")];
+const partOf = (card, name) => card.querySelector(`[data-r="${name}"]`);
+const HIDDEN_PASSWORD = "прихований: показується тільки після створення";
+let rWant = null, rNote = "", rBad = false; // rWant: the card whose button was pressed, Tailscale is not ready yet
 function showRemote(r) {
   const on = r.enabled;
-  if (on) { rWant = false; rNote = ""; }
-  $("rOn").hidden = on; $("rCopyUrl").hidden = !on; $("rPassLine").hidden = !on; $("rStopLine").hidden = !on;
-  $("rChip").textContent = !on ? "не підключено" : r.apps.length ? `✓ підключено: ${r.apps.map((a) => a.name + (a.seen ? `, ${clock(a.seen)}` : "")).join("; ")}` : r.reach === "bad" ? "✗ адреса не відповідає" : "адреса готова";
-  $("rChip").className = `chip ${!on ? "" : r.reach === "bad" ? "bad" : "ok"}`;
-  $("rUrl").textContent = on ? r.url : "Тут буде адреса вашої Студії"; $("rUrl").classList.toggle("empty", !on);
-  $("rPass").textContent = r.password || "прихований: показується тільки після створення";
-  $("rCopyPass").hidden = !r.password;
-  $("rReach").innerHTML = on ? { ok: "✓ Адреса відповідає з інтернету.", wait: "Перевіряю адресу. Перший раз це може тривати кілька хвилин.", bad: "Адреса не відповідає. Перевірте, чи ввімкнений Tailscale, потім вимкніть і ввімкніть доступ." }[r.reach] || "" : rNote;
+  if (on) { rWant = null; rNote = ""; }
+  rBad = on && r.reach === "bad";
+  $("rShared").hidden = !on;
+  for (const card of linkCards) {
+    const a = (name) => partOf(card, name), app = r.apps.find((x) => x.name === card.dataset.link);
+    a("get").hidden = on; a("copyUrl").hidden = !on; a("passLine").hidden = !on;
+    a("chip").textContent = !on ? "не підключено" : rBad ? "✗ адреса не відповідає" : app ? `✓ підключено${app.seen ? `, ${clock(app.seen)}` : ""}` : "адреса готова";
+    a("chip").className = `chip ${rBad ? "bad" : on && app ? "ok" : ""}`;
+    a("url").textContent = on ? r.url : "Тут буде адреса вашої Студії"; a("url").classList.toggle("empty", !on);
+    a("pass").textContent = r.password || HIDDEN_PASSWORD; a("pass").classList.toggle("empty", !r.password);
+    a("copyPass").hidden = !r.password;
+    a("note").innerHTML = on ? { ok: "✓ Адреса відповідає з інтернету.", wait: "Перевіряю адресу. Перший раз це може тривати кілька хвилин.", bad: "Адреса не відповідає. Перевірте, чи ввімкнений Tailscale, потім вимкніть і ввімкніть доступ." }[r.reach] || "" : card === rWant ? rNote : "";
+  }
 }
 async function loadRemote() { try { showRemote(await api("/api/remote")); } catch (e) { say(e.message); } }
 const tailscaleLink = (href, text) => `<a class="linkbtn" target="_blank" rel="noopener" href="${esc(href)}">${text}</a>`;
 async function getAddress(pressed) {
-  if ($("rOn").disabled) return;
-  $("rOn").disabled = true; $("rOn").textContent = "Готую адресу…";
+  const buttons = linkCards.map((c) => partOf(c, "get"));
+  if (buttons[0].disabled) return;
+  buttons.forEach((b) => { b.disabled = true; b.textContent = "Готую адресу…"; });
   try {
     let r = await api("/api/remote");
     if (!r.enabled && !r.tailscale.installed) {
@@ -839,36 +834,29 @@ async function getAddress(pressed) {
       }
     }
     showRemote(r);
-  } catch (e) { rWant = false; say(e.message); } finally { $("rOn").disabled = false; $("rOn").textContent = "Отримати адресу"; }
+  } catch (e) { rWant = null; say(e.message); } finally { buttons.forEach((b) => { b.disabled = false; b.textContent = "Отримати адресу"; }); }
 }
-$("rOn").onclick = () => { rWant = true; getAddress(true); };
 // Back from the installer or from the Tailscale page: go on without another press.
 window.addEventListener("focus", () => { if (rWant && openedTab() === "ai") getAddress(false); });
 $("rStop").onclick = async () => {
-  if (!(await ask("Вимкнути доступ з інтернету? Claude більше не зможе працювати зі Студією. Пароль зникне.", "Вимкнути"))) return;
+  if (!(await ask("Вимкнути доступ з інтернету? Claude і ChatGPT більше не зможуть працювати зі Студією. Пароль зникне.", "Вимкнути"))) return;
   try { showRemote(await api("/api/remote/disable", {})); } catch (e) { say(e.message); }
 };
 $("rNew").onclick = async () => {
   if (!(await ask("Створити новий пароль? Усі, хто вже підключений, мають увійти ще раз.", "Створити"))) return;
   try { showRemote(await api("/api/remote/password", {})); } catch (e) { say(e.message); }
 };
-const copyFrom = (id) => async () => { try { await navigator.clipboard.writeText($(id).textContent); say("Скопійовано.", "ok"); } catch { say("Не вдалося скопіювати: виділіть і натисніть Ctrl+C."); } };
-$("rCopyUrl").onclick = copyFrom("rUrl"); $("rCopyPass").onclick = copyFrom("rPass");
-onTab.ai = async () => {
-  loadRemote().then(() => { if ($("rChip").classList.contains("bad")) api("/api/remote/check", {}).then(showRemote).catch(() => {}); }); try { showAi(await api("/api/ai")); } catch (e) { say(e.message); } };
-for (const card of aiCards) {
-  const who = card.dataset.ai, name = who === "gpt" ? "ChatGPT" : "Claude";
-  card.querySelector('[data-a="on"]').onclick = async () => {
-    try { showAi(await api("/api/ai/connect", { who })); say(`Готово. Тепер відкрийте ${name}: Студія там називається «studiia».`, "ok"); } catch (e) { say(e.message); }
-  };
-  card.querySelector('[data-a="off"]').onclick = async () => {
-    try { showAi(await api("/api/ai/disconnect", { who })); say(`Відключено. Подіє, коли перезапустите ${name}.`, "ok"); } catch (e) { say(e.message); }
-  };
+const copyText = async (text) => { try { await navigator.clipboard.writeText(text); say("Скопійовано.", "ok"); } catch { say("Не вдалося скопіювати: виділіть текст і натисніть Ctrl+C."); } };
+for (const card of linkCards) {
+  partOf(card, "get").onclick = () => { rWant = card; getAddress(true); };
+  partOf(card, "copyUrl").onclick = () => copyText(partOf(card, "url").textContent);
+  partOf(card, "copyPass").onclick = () => copyText(partOf(card, "pass").textContent);
 }
-document.querySelectorAll("[data-copy], [data-copyof]").forEach((b) => (b.onclick = async () => {
-  const text = b.dataset.copyof ? b.closest("[data-ai]").querySelector(`[data-a="${b.dataset.copyof}"]`).textContent : b.textContent;
-  try { await navigator.clipboard.writeText(text); say("Скопійовано.", "ok"); } catch { say("Не вдалося скопіювати: виділіть текст і натисніть Ctrl+C."); }
-}));
+onTab.ai = async () => {
+  await loadRemote();
+  if (rBad) api("/api/remote/check", {}).then(showRemote).catch(() => {});
+};
+document.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyText(b.textContent)));
 
 // ---------- what the separate programs had saved ----------
 const readFileOnce = (button, input, work) => {

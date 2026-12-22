@@ -75,7 +75,7 @@ $dir = $old
 Check ((Install) -eq 0) 'встановлення знову'
 $claude = Join-Path $env:APPDATA 'Claude'
 New-Item -ItemType Directory -Force $claude | Out-Null
-Set-Content "$claude\claude_desktop_config.json" '{"mcpServers":{"inshe":{"command":"x"}}}'
+Set-Content "$claude\claude_desktop_config.json" '{"mcpServers":{"inshe":{"command":"x"},"studiia":{"command":"C:\\stara\\Studio.exe"}}}'
 $works = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Студія'
 New-Item -ItemType Directory -Force "$works\Озвучка\Проба" | Out-Null
 Set-Content "$docs\.env" 'TEST=1'
@@ -83,8 +83,8 @@ Start-Process "$dir\Studio.exe"
 $url = Get-StudioUrl
 Check $url 'програма відкрилася'
 $h = @{ 'x-studio' = '1' }
-Invoke-RestMethod "$url/api/ai/connect" -Method Post -Headers $h -ContentType 'application/json' -Body '{"who":"claude"}' | Out-Null
-Check ((Get-Content "$claude\claude_desktop_config.json" -Raw) -match 'studiia') 'Claude підключено'
+Start-Sleep 2
+Check ((Get-Content "$claude\claude_desktop_config.json" -Raw) -notmatch 'stara') 'старе підключення Claude отримало новий шлях'
 Invoke-RestMethod "$url/api/uninstall" | ConvertTo-Json -Compress
 Invoke-RestMethod "$url/api/uninstall" -Method Post -Headers $h -ContentType 'application/json' -Body '{"data":true,"works":true}' | Out-Null
 foreach ($i in 1..60) { if (-not (Test-Path $key)) { break }; Start-Sleep 1 }

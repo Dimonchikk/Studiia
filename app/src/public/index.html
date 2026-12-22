@@ -333,41 +333,31 @@
 </div>
 
 <div class="tab" data-tab="ai" hidden>
-<section id="sec-remote">
-  <div class="sechead" style="margin-bottom: 6px"><h2>Підключити до Claude</h2><span class="chip" id="rChip" style="margin-left: auto">—</span></div>
+<section data-link="Claude">
+  <div class="sechead" style="margin-bottom: 6px"><h2>Підключити до Claude</h2><span class="chip" data-r="chip" style="margin-left: auto">—</span></div>
   <p class="hint" style="margin: 0 0 14px">Claude зможе працювати у вашій Студії: озвучувати тексти, малювати картинки й робити відео. У браузері, на телефоні і в застосунку. Комп'ютер має бути ввімкнений, Студія відкрита.</p>
   <ol class="aisteps"><li>У Claude відкрийте Налаштування → Конектори → «Додати власний конектор».</li>
     <li>Назва — будь-яка (наприклад, Студія), у поле «URL-адреса сервера» вставте адресу нижче.</li>
     <li>Натисніть «Підключити» і введіть пароль на сторінці, що відкриється.</li></ol>
-  <div class="copyline big"><code id="rUrl" class="empty">Тут буде адреса вашої Студії</code><button class="primary" id="rOn">Отримати адресу</button><button class="primary" id="rCopyUrl" hidden>Копіювати</button></div>
-  <div class="copyline" id="rPassLine" hidden><span>Пароль</span><code id="rPass"></code><button id="rCopyPass">Копіювати</button><button id="rNew">Новий пароль</button></div>
-  <p class="hint" id="rReach" role="status"></p>
-  <div class="row" id="rStopLine" style="align-items: center; margin-top: 14px" hidden><button class="danger" id="rStop">Вимкнути доступ</button><span class="hint">Без пароля адреса нічого не робить. Нікому його не давайте.</span></div>
+  <div class="copyline big"><code data-r="url" class="empty">Тут буде адреса вашої Студії</code><button class="primary" data-r="get">Отримати адресу</button><button class="primary" data-r="copyUrl" hidden>Копіювати</button></div>
+  <div class="copyline" data-r="passLine" hidden><span>Пароль</span><code data-r="pass"></code><button data-r="copyPass">Копіювати</button></div>
+  <p class="hint" data-r="note" role="status"></p>
 </section>
-<details class="howto-key" id="sec-ai" style="margin: 0 0 16px"><summary>Інші способи: ChatGPT і застосунки на цьому комп'ютері</summary>
-  <p class="hint">Без адреси й пароля, але працює тільки в застосунку на цьому комп'ютері.</p>
-  <div class="gens">
-    <div class="gen" data-ai="claude">
-      <div class="sechead"><b style="font-size: 15px">Claude</b><span class="chip" data-a="chip" style="margin-left: auto">—</span></div>
-      <p class="hint">Застосунок Claude для Windows.</p>
-      <ol class="aisteps"><li>Закрийте Claude повністю: значок біля годинника → вихід.</li><li>Натисніть «Підключити».</li><li>Відкрийте Claude і напишіть, що зробити.</li></ol>
-      <div class="row"><button class="primary" data-a="on">Підключити</button><button class="danger" data-a="off" hidden>Відключити</button></div>
-      <details class="howto-key"><summary>Підключити вручну</summary>
-        <p class="hint">Claude Code: вставте в термінал</p><pre class="codebox" data-a="command"></pre><button data-copyof="command">Скопіювати</button>
-        <p class="hint">Або додайте у файл claude_desktop_config.json</p><pre class="codebox" data-a="config"></pre><button data-copyof="config">Скопіювати</button></details>
-    </div>
-    <div class="gen" data-ai="gpt">
-      <div class="sechead"><b style="font-size: 15px">ChatGPT</b><span class="chip" data-a="chip" style="margin-left: auto">—</span></div>
-      <p class="hint">Застосунок ChatGPT для Windows і Codex. </p>
-      <ol class="aisteps"><li>Закрийте ChatGPT повністю: значок біля годинника → вихід.</li><li>Натисніть «Підключити».</li><li>Відкрийте ChatGPT і напишіть, що зробити.</li></ol>
-      <div class="row"><button class="primary" data-a="on">Підключити</button><button class="danger" data-a="off" hidden>Відключити</button></div>
-      <details class="howto-key"><summary>Підключити вручну</summary>
-        <p class="hint">Codex: вставте в термінал</p><pre class="codebox" data-a="command"></pre><button data-copyof="command">Скопіювати</button>
-        <p class="hint">Або додайте у файл .codex\config.toml</p><pre class="codebox" data-a="config"></pre><button data-copyof="config">Скопіювати</button></details>
-    </div>
-  </div>
-  <p class="hint"><b>ChatGPT у браузері:</b> сторінка chatgpt.com/plugins, потрібен режим розробника. Туди вставляється та сама адреса і той самий пароль, що й для Claude.</p>
-</details>
+<section data-link="ChatGPT">
+  <div class="sechead" style="margin-bottom: 6px"><h2>Підключити до ChatGPT</h2><span class="chip" data-r="chip" style="margin-left: auto">—</span></div>
+  <p class="hint" style="margin: 0 0 14px">Те саме для ChatGPT. Додається тільки в браузері. На деяких тарифах ChatGPT дозволяє лише дивитися, а не запускати роботу, або не показує цього пункту.</p>
+  <ol class="aisteps"><li>Відкрийте <a class="linkbtn" href="https://chatgpt.com/plugins" target="_blank" rel="noopener">chatgpt.com/plugins</a>, натисніть «+» і виберіть «Add custom MCP server».</li>
+    <li>Назва — будь-яка (наприклад, Студія), у поле «Server URL» вставте адресу нижче, вхід — «OAuth».</li>
+    <li>Поставте галочку згоди, натисніть «Create as a plugin» і введіть пароль на сторінці, що відкриється.</li></ol>
+  <div class="copyline big"><code data-r="url" class="empty">Тут буде адреса вашої Студії</code><button class="primary" data-r="get">Отримати адресу</button><button class="primary" data-r="copyUrl" hidden>Копіювати</button></div>
+  <div class="copyline" data-r="passLine" hidden><span>Пароль</span><code data-r="pass"></code><button data-r="copyPass">Копіювати</button></div>
+  <p class="hint" data-r="note" role="status"></p>
+</section>
+<section id="rShared" hidden>
+  <h2 style="margin: 0 0 6px">Доступ</h2>
+  <p class="hint" style="margin: 0 0 14px">Адреса й пароль спільні для Claude і ChatGPT. Без пароля адреса нічого не робить. Нікому його не давайте і не показуйте на скриншотах.</p>
+  <div class="row"><button id="rNew">Новий пароль</button><button class="danger" id="rStop">Вимкнути доступ</button></div>
+</section>
 <section>
   <h2 style="margin: 0 0 10px">Що написати, наприклад</h2>
   <div class="says"><button data-copy>Подивись, що зараз у Студії</button><button data-copy>Напиши казку на 10 речень і озвуч її у Студії українською</button><button data-copy>Придумай 6 промтів про старий маяк і намалюй їх у Студії, формат 9:16</button></div>

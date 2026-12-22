@@ -1,6 +1,7 @@
 "use strict";
 
-// «Налаштування» → «Claude і GPT»: writes Студія into the list of MCP servers of an AI app and takes it out again.
+// Before 2.4 Студія could be written into the list of MCP servers of an AI app on this computer. New links go by
+// address (remote.js); here the old ones are kept working after an update and taken out when the program is removed.
 // claude: claude_desktop_config.json (JSON). gpt: ~/.codex/config.toml, one file for ChatGPT, Codex CLI and editors.
 // Everything else in those files stays as it was; the file before the change is kept next to it.
 
@@ -157,6 +158,17 @@ const gpt = {
   }
 };
 
+// The program may have moved to another folder: an existing entry gets the new path. Nothing new is added.
+function refresh(dataDir) {
+  try {
+    if (configFiles().some((f) => (read(f).mcpServers || {})[NAME]) && !claude.status(dataDir).connected) claude.connect(dataDir);
+    const text = readToml();
+    if (withoutUs(text) !== text && !gpt.status(dataDir).connected) gpt.connect(dataDir);
+  } catch (error) {
+    console.log(`Список MCP: ${error.message}`);
+  }
+}
+
 // For the removal of the program: our entries and our own copies of those files.
 function forget() {
   for (const app of [claude, gpt]) {
@@ -169,4 +181,4 @@ function forget() {
   for (const file of [...configFiles(), codexFile()]) fs.rmSync(`${file}.до-Студії`, { force: true });
 }
 
-module.exports = { claude, gpt, forget };
+module.exports = { refresh, forget };
