@@ -15,7 +15,8 @@ Check (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Студ�
 Check ((Get-ItemProperty $key).DisplayVersion -eq (Get-Content "$dir\resources\app\package.json" -Raw -Encoding utf8 | ConvertFrom-Json).version) 'запис у «Програмах»'
 
 $app = "$dir\resources\app"
-& "$app\ffmpeg\ffmpeg.exe" -hide_banner -version | Select-Object -First 1
+$out = & "$app\ffmpeg\ffmpeg.exe" -version
+$out[0]
 Check ($LASTEXITCODE -eq 0) 'ffmpeg запускається'
 & "$app\python\python.exe" -I -c "import edge_tts, aiohttp; print('edge-tts', edge_tts.__version__)"
 Check ($LASTEXITCODE -eq 0) 'Python з edge-tts запускається'
