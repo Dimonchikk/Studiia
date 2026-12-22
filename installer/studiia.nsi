@@ -31,6 +31,7 @@ VIAddVersionKey LegalCopyright "Студія"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Ukrainian"
 
+Var Waited
 Var Moved ; "1" = попередня версія лежить у $INSTDIR.old
 
 !macro PutBack
@@ -47,6 +48,7 @@ Function .onInstFailed
 FunctionEnd
 
 Section
+  StrCpy $Waited 0
   SetOutPath "$TEMP"
   ; Минулого разу встановлення обірвалося: попередня версія повертається на місце.
   ${If} ${FileExists} "$INSTDIR.old\Studio.exe"
@@ -62,6 +64,12 @@ Section
     ClearErrors
     Rename "$INSTDIR" "$INSTDIR.old"
     ${If} ${Errors}
+      ; Після кнопки «Оновлення» Студія ще кілька секунд закривається.
+      ${If} $Waited < 20
+        IntOp $Waited $Waited + 1
+        Sleep 500
+        Goto again
+      ${EndIf}
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Студія зараз відкрита. Закрийте її і натисніть «Повторити»." /SD IDCANCEL IDRETRY again
       SetErrorLevel 2
       Abort "Нічого не змінено: Студія була відкрита."

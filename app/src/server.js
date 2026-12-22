@@ -27,6 +27,7 @@ const voiceSpec = require("./batch-voice");
 const imageSpec = require("./batch-images");
 const aiLink = require("./ai-link");
 const { Remote } = require("./remote");
+const update = require("./update");
 
 const ROOT = path.resolve(__dirname, "..").replace(/app\.asar$/, "app.asar.unpacked");
 // Writable data (keys, projects). The Electron app points this at Documents\Студія.
@@ -1144,6 +1145,14 @@ async function handle(req, res) {
     else remote.check();
     return sendJson(res, 200, { ...(await remote.status()), ...extra });
   }
+  if (route === "GET /api/update") return sendJson(res, 200, await update.check());
+  if (route === "POST /api/update/install") {
+    if (isRunning()) throw new Error("Зараз іде робота. Дочекайтеся кінця або натисніть «Стоп», тоді оновлюйте.");
+    await update.install((percent) => broadcast({ type: "update", percent }));
+    sendJson(res, 200, { ok: true });
+    setTimeout(() => hooks.quit(), 700); // the installer waits until the program is closed
+    return;
+  }
   if (route === "GET /api/ai") return sendJson(res, 200, aiStatus());
   if (route === "POST /api/ai/connect" || route === "POST /api/ai/disconnect") {
     const { who } = await readBody(req);
@@ -1385,11 +1394,13 @@ async function start({ port = 0 } = {}) {
   return url;
 }
 
+const hooks = { quit: () => {} }; // the window puts its own here
+
 function isRunning() {
   return run.running || Object.values(batches).some((b) => b.running);
 }
 
-module.exports = { start, isRunning, stopRun: closeRun, readLook, PROJECTS_DIR, DATA_DIR };
+module.exports = { hooks, start, isRunning, stopRun: closeRun, readLook, PROJECTS_DIR, DATA_DIR };
 
 // Started directly (ЗАПУСТИТИ.cmd or Студія.vbs): fixed port and a browser window.
 if (require.main === module) {

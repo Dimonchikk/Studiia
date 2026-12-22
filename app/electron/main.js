@@ -45,6 +45,7 @@ console.error = writeLog;
 process.on("uncaughtException", (error) => writeLog(`Помилка: ${error && error.stack ? error.stack : error}`));
 
 const studio = require("../src/server");
+studio.hooks.quit = () => app.quit();
 nativeTheme.themeSource = studio.readLook().theme;
 
 // The theme is switched in the page; the title bar with the window buttons is painted here.

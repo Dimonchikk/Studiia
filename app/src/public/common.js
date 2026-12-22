@@ -93,8 +93,33 @@ function openTab(name) {
   scrollTo({ top: 0, behavior: "instant" });
   if (onTab[name]) onTab[name]();
 }
-document.querySelectorAll(".rail button").forEach((b) => (b.onclick = () => openTab(lastTab[b.dataset.section])));
+document.querySelectorAll(".rail button[data-section]").forEach((b) => (b.onclick = () => openTab(lastTab[b.dataset.section])));
 document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => openTab(b.dataset.tab)));
+
+// ---------- updates ----------
+async function findUpdate() {
+  const u = await api("/api/update");
+  $("updateDot").hidden = !u.available;
+  $("updateBtn").title = u.available ? `Є нова версія ${u.version}` : `Шукати оновлення. Зараз версія ${u.current}`;
+  return u;
+}
+const updateText = (text) => { $("updateText").textContent = text; };
+$("updateBtn").onclick = async () => {
+  $("updateBtn").disabled = true; updateText("Шукаю…");
+  try {
+    const u = await findUpdate();
+    if (!u.available) return say(`У вас найновіша версія: ${u.current}.`, "ok");
+    updateText("Оновлення");
+    if (!(await ask(`Є нова версія ${u.version}, у вас ${u.current}. Студія завантажить ${Math.round(u.size / 1048576)} МБ, закриється і відкриє інсталятор. Ключі й проєкти залишаться.`, "Оновити"))) return;
+    updateText("0%");
+    await api("/api/update/install", {});
+    updateText("Закриваюсь…");
+    return say("Завантажено. Відкриваю інсталятор.", "ok");
+  } catch (e) { say(e.message); } finally {
+    if ($("updateText").textContent !== "Закриваюсь…") { updateText("Оновлення"); $("updateBtn").disabled = false; }
+  }
+};
+findUpdate().catch(() => {}); // at the start quietly: only the dot
 
 // A green dot on the section that works, a yellow one if it waits.
 function showBusy(kind, run) {

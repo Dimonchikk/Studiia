@@ -446,6 +446,7 @@ function connect() {
     if (ev.type === "pause") { live.pauses = ev.pauses; showQueueBanner(); showLive(); }
     if (ev.type === "imported") refreshProjects().catch(() => {});
     if (ev.type === "ai" && aiNow) showAi({ ...aiNow, [ev.who]: { ...aiNow[ev.who], seen: ev.seen } });
+    if (ev.type === "update") updateText(`${ev.percent}%`);
     if (ev.type === "remote" && openedTab() === "ai") loadRemote();
     if (ev.type === "trouble") showTroubleCount(ev.unseen);
     if (ev.type === "end") {

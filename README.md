@@ -1,17 +1,25 @@
 <div align="center">
 
-<img src="site/img/icon.svg" width="104" height="104" alt="Студія">
+<img src="site/img/icon.svg" width="120" height="120" alt="Студія">
 
 # Студія
 
-**Пишеш текст, отримуєш відео.**<br>
-Озвучка, картинки за промтами й монтаж в одній програмі для Windows, українською.
+**Пишеш текст, отримуєш готове відео.**<br>
+Озвучка, картинки за промтами й монтаж із субтитрами в одній програмі, українською.<br>
+Озвучка працює одразу, без ключів і реєстрації.<br>
+Claude може сам працювати у «Студії»: з комп'ютера, браузера й телефона.
 
-[![Build](https://img.shields.io/github/actions/workflow/status/Dimonchikk/Studiia/build.yml?label=Build&logo=github)](https://github.com/Dimonchikk/Studiia/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/Dimonchikk/Studiia?label=Release&color=4c1)](https://github.com/Dimonchikk/Studiia/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/Dimonchikk/Studiia/build.yml?branch=main&label=Build&logo=github)](https://github.com/Dimonchikk/Studiia/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Dimonchikk/Studiia?label=Release&color=3fb950)](https://github.com/Dimonchikk/Studiia/releases/latest)
+[![License](https://img.shields.io/badge/License-MIT-3fb950)](LICENSE)
+[![Завантажень](https://img.shields.io/github/downloads/Dimonchikk/Studiia/Studiia-setup.exe?label=Завантажень&color=3fb950)](https://github.com/Dimonchikk/Studiia/releases)
 [![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4)](#встановлення)
+[![Electron](https://img.shields.io/badge/Electron-45-9feaf9?logo=electron&logoColor=white)](#збірка)
+[![Розмір](https://img.shields.io/badge/Розмір-~211%20МБ-e5534b)](https://github.com/Dimonchikk/Studiia/releases/latest)
 
-### [Завантажити](https://github.com/Dimonchikk/Studiia/releases/latest) · [Сайт](https://dimonchikk.github.io/Studiia/) · [Встановлення](#встановлення) · [Збирання](#збирання)
+### [⬇️ Завантажити останній реліз](https://github.com/Dimonchikk/Studiia/releases/latest) · [Встановлення](#встановлення) · [Можливості](#можливості) · [Збірка](#збірка) · [Сайт](https://dimonchikk.github.io/Studiia/)
+
+<hr>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/img/voice-dark.png">
@@ -20,7 +28,7 @@
 
 </div>
 
-## Розділи
+## Можливості
 
 | | |
 |---|---|
@@ -40,11 +48,11 @@
 2. Якщо з'явиться синє вікно Windows, натисни «Докладніше» → «Виконати однаково»: програма не має платного цифрового підпису.
 3. Почни з «Озвучки». Для картинок і відео ключі додаються в «Налаштуваннях» кнопками «Підключити».
 
-Ключі й налаштування лежать у `Документи\Студія`, готові роботи на робочому столі в папці «Студія». Оновлення їх не чіпає.
+Ключі й налаштування лежать у `Документи\Студія`, готові роботи на робочому столі в папці «Студія». Нову версію знаходить кнопка «Оновлення» у програмі, файли при цьому лишаються.
 
 Повна інструкція: [installer/ЯК КОРИСТУВАТИСЬ.txt](installer/ЯК%20КОРИСТУВАТИСЬ.txt).
 
-## Збирання
+## Збірка
 
 Інсталятор збирає [GitHub Actions](.github/workflows/build.yml) на Windows. Після збирання він сам ставить програму, запускає її, перевіряє оновлення поверх і видалення.
 
@@ -64,6 +72,8 @@ pwsh ./installer/build.ps1   # результат: dist\Studiia-setup.exe
 | `installer` | збирання, інсталятор і його перевірка |
 | `site` | сайт |
 
-## Чужі програми всередині
+## Ліцензія
+
+Код «Студії»: [MIT](LICENSE) © Дмитро Бричнік.
 
 FFmpeg (GPL v3), edge-tts, Python, Electron і бібліотеки Node.js поширюються на своїх умовах: [installer/ЛІЦЕНЗІЇ.txt](installer/ЛІЦЕНЗІЇ.txt).
