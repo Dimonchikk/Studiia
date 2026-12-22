@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="site/img/icon.png" width="104" height="104" alt="Студія">
+<img src="site/img/icon.svg" width="104" height="104" alt="Студія">
 
 # Студія
 

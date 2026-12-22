@@ -93,6 +93,9 @@ Section
   IntFmt $0 "0x%08X" $0
   WriteRegDWORD HKCU "${KEY}" EstimatedSize "$0"
 
+  ; Щоб Windows одразу показала нову іконку, а не стару з кешу.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+
   StrCpy $Moved ""
   RMDir /r "$INSTDIR.old"
 SectionEnd
