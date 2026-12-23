@@ -23,7 +23,7 @@ function section(setup) {
   el.innerHTML = `
 <div class="subbar"><span class="title" data-x="title"></span>
   <div class="headbtns">
-    <button class="danger" data-x="stop" title="Зупиняє роботу і очищає чергу" disabled>■ Стоп</button>
+    <button class="danger" data-x="stop" title="Зупиняє роботу і очищає чергу" hidden>■ Стоп</button>
     <button data-x="startAll">▶ Усі по черзі</button>
     <button class="primary" data-x="start">▶ Старт</button>
   </div></div>
@@ -84,12 +84,12 @@ function section(setup) {
   function showButtons() {
     const live = item && isLive(item.id), queued = item && place(item.id);
     const all = items.filter((i) => i.left && !place(i.id) && !isLive(i.id));
-    x("stop").disabled = !run.running;
+    x("stop").hidden = !run.running;
     x("remove").disabled = !item || live;
     x("open").disabled = !item;
     x("start").disabled = !item || live || (!queued && !item.left);
     x("start").textContent = !item || live ? "▶ Старт" : queued ? "✕ З черги" : !item.total ? "▶ Старт" : !item.left ? "✓ Усе готово" : `${run.running ? "▶ У чергу" : "▶ Старт"} (${item.left})`;
-    x("start").title = item && item.ready && item.left ? "Зробить тільки те, чого бракує або що змінилося" : "";
+    x("start").title = item && item.ready && item.left ? "Зробить тільки те, чого бракує або що змінилося (Ctrl+Enter)" : "Ctrl+Enter";
     x("startAll").hidden = items.length < 2;
     x("startAll").disabled = !all.length;
     x("startAll").textContent = all.length ? `▶ Усі по черзі (${all.length})` : "▶ Усі по черзі";
@@ -136,6 +136,7 @@ function section(setup) {
     x("fill").style.width = item.total ? `${(item.ready / item.total) * 100}%` : "0";
     const side = [...setup.facts(item)];
     if (item.changed) side.push(`змінено: ${item.changed}`);
+    if (setup.after) setup.after(item, x);
     x("side").innerHTML = side.map(esc).concat(item.errors ? [`<span class="bad">не вийшло: ${item.errors}</span>`] : []).concat(item.problems.map((p) => `<span class="bad">${esc(p)}</span>`)).join(" · ");
   }
 
@@ -197,7 +198,7 @@ function section(setup) {
     for (const f of files.reverse()) {
       try {
         const sourcePath = window.studioFiles ? window.studioFiles.pathFor(f) : "";
-        first = (await post("add", { name: f.name, text: await f.text(), sourcePath, settings: setup.defaults() })).id;
+        first = (await post("add", { name: f.name, text: await f.text(), sourcePath })).id;
       } catch (e) { say(`${f.name}: ${e.message}`); }
     }
     if (!first) return;
@@ -205,12 +206,25 @@ function section(setup) {
     await refresh();
     await choose(first);
   }
+  // The copied text goes in at once; without one there is an empty field to write in.
   async function paste() {
     try {
-      const { id } = await post("add", { name: words.fresh, settings: setup.defaults() });
+      const { id } = await post("add", { name: words.fresh, text: await copiedText(), auto: true });
       await refresh(); await choose(id);
       x("text").focus();
     } catch (e) { say(e.message); }
+  }
+  async function addText(name, text, now) {
+    const { id } = await post("add", { name, text });
+    await refresh(); await choose(id);
+    if (now) await start([id]);
+  }
+  // «Готово» or what went wrong, when a text is finished.
+  function tellEnd(id) {
+    const i = items.find((it) => it.id === id);
+    if (!i || !i.total || place(id)) return;
+    if (!i.left) tellDone(`${words.done}: «${i.name}» (${i.total}).`, "ok", { label: "Відкрити папку", go: () => post("open", { id }).catch((e) => say(e.message)) });
+    else if (i.errors) tellDone(`«${i.name}»: не вийшло ${i.errors} з ${i.total}. «Старт» зробить тільки їх.`, "bad");
   }
 
   async function start(ids) {
@@ -253,6 +267,11 @@ function section(setup) {
   x("startAll").onclick = () => start(items.filter((i) => i.left && !place(i.id) && !isLive(i.id)).map((i) => i.id));
   x("stop").onclick = x("clear").onclick = () => post("stop", {}).catch((e) => say(e.message));
   x("go").onclick = () => post("continue", {}).catch((e) => say(e.message));
+  x("keep").onclick = async () => {
+    await flush();
+    if (!item) return;
+    try { await keepStandard(kind, item.settings); say(`${words.kept} Змінити: «Налаштування» → «Стандартні».`, "ok"); } catch (e) { say(e.message); }
+  };
   x("folderPick").onclick = async () => {
     try { const { dir } = await api("/api/pick-folder", { from: item.outDir }); if (dir) { change({ outDir: dir }); await flush(); } } catch (e) { say(e.message); }
   };
@@ -269,6 +288,7 @@ function section(setup) {
       showBusy(kind, run); showBanner();
       if (was.running !== run.running || was.id !== run.id) { try { await refresh(); if (selected && !dirty) await choose(selected); } catch {} }
       else showList();
+      if (was.running && was.id && was.id !== run.id) tellEnd(was.id);
     }
     if (ev.type === "batchRow") {
       if (!item || item.id !== ev.id) return refreshSoon();
@@ -288,7 +308,7 @@ function section(setup) {
   });
 
   return {
-    x, change, flush, post, refresh,
+    x, change, flush, post, refresh, choose, paste, addText,
     get item() { return item; },
     redo: async (stem) => { try { await flush(); await post("redo", { id: item.id, stem }); } catch (e) { say(e.message); } },
     urlOf: (row) => `/batch/${kind}/${item.id}/${encodeURIComponent(row.stem)}${row.v ? `?v=${row.v}` : ""}`
@@ -300,13 +320,16 @@ const sound = new Audio();
 let soundButton = null;
 function hush() {
   sound.pause();
+  after = null;
   if (soundButton) { soundButton.innerHTML = PLAY; soundButton.classList.remove("on"); }
   soundButton = null;
 }
-sound.onended = hush;
-async function play(button, source) {
+let after = null; // what to play next when all lines are listened to
+sound.onended = () => { const next = after; hush(); if (next) next(); };
+async function play(button, source, next = null) {
   const same = soundButton === button;
   hush();
+  after = same ? null : next;
   if (same) return;
   soundButton = button; button.innerHTML = PAUSE; button.classList.add("on");
   try {
@@ -330,8 +353,7 @@ const voiceSection = section({
   kind: "voice", page: "voicePage", section: "voice", tab: "voice", keepForeign: false,
   helloIcon: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
   words: { list: "Тексти", empty: "рядків: вставте текст нижче", fresh: "Новий текст", units: ["рядок", "рядки", "рядків"],
-    helloTitle: "Озвучити текст", hello: "Додайте .txt або вставте текст. Програма сама визначить мову, підбере голос і зробить окремий mp3 на кожен рядок." },
-  defaults: () => ({}),
+    helloTitle: "Озвучити текст", done: "Озвучено", kept: "Нові тексти починатимуться з цих налаштувань.", hello: "Додайте .txt або вставте текст. Програма сама визначить мову, підбере голос і зробить окремий mp3 на кожен рядок." },
   facts: (i) => [i.total ? `≈ ${lasting(i.seconds)} звуку` : "", i.chars ? countOf(i.chars, "символ", "символи", "символів") : "", i.language ? i.language.name : ""].filter(Boolean),
   html: `
     <section class="set">
@@ -345,6 +367,7 @@ const voiceSection = section({
         <button data-x="folderPick">Вибрати…</button>
         ${field("Назва у файлах", 120, '<input type="checkbox" class="switch" data-s="prefix">', "Увімкнено: «Назва_1.mp3». Потрібно, коли кілька текстів складаються в одну папку", "flip")}
       </div>
+      <button class="textlink" data-x="keep">Зробити ці налаштування стандартними</button>
     </section>
     <div class="pair"><div>
       <section class="pane">
@@ -360,20 +383,25 @@ const voiceSection = section({
       <section class="pane">
         <div class="sechead"><h2>Рядки</h2><span class="end" data-x="long"></span></div>
         <div class="rows" data-x="rows"></div>
-        <div class="foot"><button data-x="toVideo" title="Створити проєкт у розділі «Відео» з цих самих рядків">Зробити з цього відео</button><button data-x="saveLines" title="Зберегти рядки одним текстовим файлом у папку з mp3">Зберегти рядки в .txt</button></div>
+        <div class="foot"><button data-x="playAll" title="Прослухати всі готові рядки підряд">Слухати все</button><button data-x="join" title="Зʼєднати всі рядки в один mp3 поруч з окремими">Одним mp3</button><button data-x="toVideo" title="Створити проєкт у розділі «Відео» з цих самих рядків">У відео</button><button data-x="saveLines" title="Зберегти рядки одним текстовим файлом у папку з mp3">Рядки в .txt</button></div>
       </section>
     </div></div>`,
   show(i, x) {
     x("pickVoice").textContent = voiceTitle(i.settings.voice);
     x("pickVoice").setAttribute("aria-label", `Голос: ${voiceTitle(i.settings.voice)}. Вибрати інший`);
     const off = i.settings.split !== "auto";
-    for (const key of ["min", "max"]) x("body").querySelector(`[data-s="${key}"]`).closest(".field").style.opacity = off ? 0.45 : "";
+    for (const key of ["min", "max"]) x("body").querySelector(`[data-s="${key}"]`).closest(".field").hidden = off; // nothing to measure in ready lines
     x("long").textContent = i.long ? `довгих рядків: ${i.long}` : "";
     x("long").title = i.long ? "Довгий рядок — довгий mp3. «Розбивка: по реченнях» поділить його" : "";
   },
   rows(i, x) {
     hush();
     x("rows").innerHTML = i.rows.map((r) => `<div class="vrow" data-stem="${esc(r.stem)}">${vrow(r, i.settings)}</div>`).join("") || '<p class="hint">Тут з\'являться рядки: кожен стане окремим mp3.</p>';
+  },
+  after(i, x) {
+    x("playAll").disabled = !i.ready;
+    x("join").disabled = !i.total || i.left > 0;
+    x("toVideo").disabled = x("saveLines").disabled = !i.total;
   },
   row(i, r, x) {
     const line = x("rows").querySelector(`[data-stem="${CSS.escape(r.stem)}"]`);
@@ -388,6 +416,24 @@ const voiceSection = section({
     const row = s.item.rows.find((r) => r.stem === line.dataset.stem);
     if (button.dataset.redo !== undefined) s.redo(row.stem);
     else play(button, () => s.urlOf(row));
+  };
+  // One line after another; the button of the line that sounds is lit.
+  const playFrom = (n) => {
+    const rows = s.item.rows.slice(n), k = rows.findIndex((r) => ["ready", "changed", "foreign"].includes(r.status));
+    if (k < 0) return;
+    const line = x("rows").querySelector(`[data-stem="${CSS.escape(rows[k].stem)}"]`), button = line && line.querySelector("[data-play]");
+    if (!button) return;
+    line.scrollIntoView({ block: "nearest" });
+    play(button, () => s.urlOf(rows[k]), () => playFrom(n + k + 1));
+  };
+  x("playAll").onclick = () => (soundButton ? hush() : playFrom(0));
+  x("join").onclick = async () => {
+    x("join").disabled = true;
+    try {
+      await s.flush();
+      const { id } = s.item, { file } = await s.post("join", { id });
+      say(`Збережено: ${file.split(/[\\/]/).pop()}`, "ok", 12000, { label: "Відкрити папку", go: () => s.post("open", { id }).catch((e) => say(e.message)) });
+    } catch (e) { say(e.message); } finally { x("join").disabled = false; }
   };
   x("saveLines").onclick = async () => {
     try { await s.flush(); const { file } = await s.post("lines", { id: s.item.id }); say(`Збережено: ${file}`, "ok"); } catch (e) { say(e.message); }
@@ -522,15 +568,14 @@ const picturesSection = section({
   kind: "images", page: "picturesPage", section: "pictures", tab: "pictures", keepForeign: true,
   helloIcon: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   words: { list: "Набори промтів", empty: "промтів: вставте їх нижче", fresh: "Новий набір", units: ["промт", "промти", "промтів"],
-    helloTitle: "Картинки за промтами", hello: "Додайте .txt або вставте промти: один рядок — одна картинка. Малює Cloudflare FLUX, щодня є безкоштовний ліміт." },
-  banner: `<div class="banner" data-x="noKeys" hidden><span><b>Немає ключів Cloudflare.</b> Без них картинки не намалюються, вони безкоштовні.</span><a href="#" data-x="toKeys">Вписати ключі</a></div>`,
-  defaults: () => ({}),
+    helloTitle: "Картинки за промтами", done: "Намальовано", kept: "Нові набори починатимуться з цих налаштувань.", hello: "Додайте .txt або вставте промти: один рядок — одна картинка. Малює Cloudflare FLUX, щодня є безкоштовний ліміт." },
+  banner: `<div class="banner plain" data-x="noKeys" hidden><span><b>Для картинок ще треба:</b> ключ Cloudflare. Він безкоштовний, вписується один раз.</span><a href="#" data-x="toKeys">Підключити</a></div>`,
   facts: (i) => (i.left ? [`≈ $${i.cost.toFixed(i.cost < 0.1 ? 3 : 2)} за ${countOf(i.left, "картинку", "картинки", "картинок")}`, `безкоштовно ≈ ${i.free} на день`] : [])
     .concat(i.trimmed ? [`задовгі промти будуть обрізані: ${i.trimmed}`] : []),
   html: `
     <section class="set">
       <div class="line">
-        ${field("Формат", 80, `<select data-s="format"><option value="horizontal">Горизонтальний 16:9 — YouTube</option><option value="vertical">Вертикальний 9:16 — Shorts, Reels</option><option value="square">Квадрат 1:1 — найдешевше</option></select>${CHEV}`)}
+        ${field("Формат", 80, `<select data-s="format"><option value="horizontal">Горизонтальний 16:9 — YouTube</option><option value="vertical">Вертикальний 9:16 — Shorts, Reels, TikTok</option><option value="square">Квадрат 1:1 — найдешевше</option></select>${CHEV}`)}
         ${field("Одночасно", 98, '<input type="number" min="1" max="20" data-s="concurrency">', "Скільки картинок малювати одночасно. Багато помилок — зменште")}
         ${field("Номери", 78, `<select data-s="numbers"><option value="zero">000, 001…</option><option value="one">1, 2, 3…</option></select>${CHEV}`, "Як називати файли. «1, 2, 3…» збігається з номерами mp3")}
       </div>
@@ -538,6 +583,7 @@ const picturesSection = section({
         ${field("Папка", 72, '<input data-s="outDir" spellcheck="false">', "Сюди складаються картинки", "folderfield")}
         <button data-x="folderPick">Вибрати…</button>
       </div>
+      <button class="textlink" data-x="keep">Зробити ці налаштування стандартними</button>
     </section>
     <section class="pane" style="height:320px">
       <div class="sechead"><h2>Промти</h2><span class="end">один рядок — одна картинка, краще англійською</span></div>

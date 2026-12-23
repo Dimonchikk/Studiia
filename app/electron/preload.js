@@ -15,5 +15,6 @@ contextBridge.exposeInMainWorld("studioFiles", {
 });
 
 contextBridge.exposeInMainWorld("studioWindow", {
-  setTheme: (theme) => ipcRenderer.send("theme", String(theme))
+  setTheme: (theme) => ipcRenderer.send("theme", String(theme)),
+  done: (text) => ipcRenderer.send("done", String(text))
 });

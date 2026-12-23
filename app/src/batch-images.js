@@ -42,7 +42,7 @@ module.exports = function imageSpec(getKeys) {
       const n = Number(s.concurrency);
       return {
         format: images.FORMATS[s.format] ? s.format : "horizontal",
-        concurrency: Number.isFinite(n) && n >= 1 ? Math.min(20, Math.round(n)) : 5,
+        concurrency: Number.isFinite(n) && n >= 1 ? Math.min(20, Math.round(n)) : 4,
         numbers: s.numbers === "one" ? "one" : "zero"
       };
     },
@@ -77,3 +77,5 @@ module.exports = function imageSpec(getKeys) {
   };
 };
 module.exports.parsePrompt = parsePrompt;
+module.exports.priceOf = priceOf;
+module.exports.freeADay = (format) => Math.floor(FREE_A_DAY / priceOf(format));

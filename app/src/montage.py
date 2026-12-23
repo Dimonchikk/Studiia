@@ -4,6 +4,7 @@ import json
 import random
 import re
 import shutil
+import struct
 import subprocess
 import time
 import tempfile
@@ -41,7 +42,10 @@ FINAL_VIDEO_PATH = BASE_DIR / "final_video.mp4"
 
 AVATAR_MAP_FILE = BASE_DIR / "avatar_map.txt"
 LINES_FILE = BASE_DIR / "lines.txt"       # текст абзацев для субтитров
-FONTS_DIR = _asset_dir("fonts")           # тут лежит Mitr-Bold.ttf
+# Студія: a font put by the user into fonts\ wins; without it the program's own one, which has Cyrillic.
+FONTS_DIR = _asset_dir("fonts")
+if not (FONTS_DIR.is_dir() and any(p.suffix.lower() in (".ttf", ".otf") for p in FONTS_DIR.iterdir())):
+    FONTS_DIR = Path(__file__).resolve().parent / "fonts"
 SUBTITLE_TEMP_DIR = (
     Path(tempfile.gettempdir()) / f"manhwa_ass_{os.getpid()}"
 )
@@ -53,9 +57,9 @@ FFPROBE_EXE = os.environ.get("STUDIO_FFPROBE") or r"C:\bin\ffprobe.exe"
 # =========================
 # SETTINGS
 # =========================
-VIDEO_WIDTH = 1920
-VIDEO_HEIGHT = 1080
-FPS = 60
+# Студія: the size of the video comes from the program (9:16 for Shorts and Reels, 1:1, 16:9).
+VIDEO_WIDTH, VIDEO_HEIGHT = (int(v) for v in (os.environ.get("STUDIO_MONTAGE_SIZE") or "1920x1080").split("x"))
+FPS = int(os.environ.get("STUDIO_MONTAGE_FPS") or 60)
 CRF = "20"
 MIN_SEGMENT_DURATION = 0.08
 
@@ -78,16 +82,46 @@ ENABLE_FADE = True
 # (в Windows устанавливать не нужно).
 # =========================
 ENABLE_SUBTITLES = True
-SUB_FONT = "Joti One"                         # семейство (Mitr-Bold.ttf в fonts/)
+
+
+def _font_family(folder: Path) -> str:
+    """The family name inside the first font file of the folder."""
+    for file in sorted(folder.glob("*")) if folder.is_dir() else []:
+        if file.suffix.lower() not in (".ttf", ".otf"):
+            continue
+        try:
+            data = file.read_bytes()
+            tables = {data[12 + i * 16:16 + i * 16]: struct.unpack(">II", data[20 + i * 16:28 + i * 16])
+                      for i in range(struct.unpack(">H", data[4:6])[0])}
+            at = tables[b"name"][0]
+            count, strings = struct.unpack(">HH", data[at + 2:at + 6])
+            for i in range(count):
+                platform, _, _, name_id, size, start = struct.unpack(">6H", data[at + 6 + i * 12:at + 18 + i * 12])
+                if name_id == 1 and platform == 3:
+                    return data[at + strings + start:at + strings + start + size].decode("utf-16-be")
+        except Exception:
+            continue
+    return "Arial"
+
+
+SUB_FONT = _font_family(FONTS_DIR)
 SUB_FONT_SIZE = 108                  # размер для 1080p
-SUB_BOLD = True
+SUB_BOLD = False                     # Студія: the font file is already bold
 SUB_PRIMARY_COLOR = "&H00FFFFFF"     # текст: белый (формат ASS = &HAABBGGRR)
 SUB_OUTLINE_COLOR = "&H00000000"     # обводка: чёрная
-SUB_OUTLINE = 4.0                    # толщина обводки
+SUB_OUTLINE = 5.0                    # толщина обводки
 SUB_SHADOW = 0.9                     # тень
 SUB_MARGIN_V = 45                    # отступ снизу, px (у самого низа кадра)
 SUB_MAX_WORDS = 9                    # макс. слов во фразе
 SUB_MAX_CHARS = 40                   # макс. символов во фразе
+SUB_MARGIN_X = 80
+# Студія: a tall or square picture is narrower, so shorter phrases; in 9:16 they stand above the buttons of Shorts and Reels.
+if VIDEO_HEIGHT > VIDEO_WIDTH:
+    SUB_FONT_SIZE, SUB_MAX_WORDS, SUB_MAX_CHARS, SUB_MARGIN_V = 92, 5, 26, 430
+elif VIDEO_HEIGHT == VIDEO_WIDTH:
+    SUB_FONT_SIZE, SUB_MAX_WORDS, SUB_MAX_CHARS, SUB_MARGIN_V = 84, 6, 30, 70
+else:
+    SUB_FONT_SIZE, SUB_MARGIN_V = 96, 56
 
 # Manhwa reference style for still images:
 # fullscreen blurred background + centered vertical foreground with Y scroll.
@@ -206,7 +240,7 @@ LOGO_CLOSED_FILE = LOGO_DIR / "closed.png"
 # угол картинки). Подбираются на глаз по готовому видео: поменял числа ->
 # пересобрал только эту накладку (можно прогнать main() заново, старые
 # сегменты не пересобираются заново благодаря RESUME).
-LOGO_X = 830
+LOGO_X = (VIDEO_WIDTH - 260) // 2
 LOGO_Y = 0
 LOGO_WIDTH = 260   # высота считается сама, пропорционально ширине
 
@@ -751,6 +785,11 @@ def split_caption(text: str):
             cur, cur_chars = [], 0
     if cur:
         chunks.append(" ".join(cur))
+    # Студія: a lone short tail («без весляра.») flashes by too fast, so the last two phrases are cut evenly.
+    if len(chunks) > 1 and len(chunks[-1]) < SUB_MAX_CHARS * 0.45 and chunks[-2][-1:] not in ".!?":
+        words = (chunks[-2] + " " + chunks[-1]).split(" ")
+        half = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
+        chunks[-2:] = [" ".join(words[:half]), " ".join(words[half:])]
     return [c for c in chunks if c.strip()]
 
 
@@ -801,7 +840,7 @@ def ass_header() -> str:
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
         f"Style: Default,{SUB_FONT},{SUB_FONT_SIZE},{SUB_PRIMARY_COLOR},&H000000FF,"
         f"{SUB_OUTLINE_COLOR},&H64000000,{bold_val},0,0,0,100,100,0,0,1,"
-        f"{SUB_OUTLINE},{SUB_SHADOW},2,80,80,{SUB_MARGIN_V},1\n\n"
+        f"{SUB_OUTLINE},{SUB_SHADOW},2,{SUB_MARGIN_X},{SUB_MARGIN_X},{SUB_MARGIN_V},1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, Effect, Text\n"
     )
@@ -826,13 +865,12 @@ def make_segment_subtitles(seg_num: str, duration: float) -> str:
         for s, e, txt in events
     )
     ass_path.write_text(content, encoding="utf-8")
-    fonts_opt = ":fontsdir=fonts" if FONTS_DIR.exists() else ""
-    filter_path = (
-        ass_path.resolve().as_posix()
-        .replace(":", r"\:")
-        .replace("'", r"\'")
-    )
-    return f"subtitles=filename='{filter_path}'{fonts_opt}"
+    # Студія: the full path. The common folder with fonts is not inside the project, so a relative one never found it.
+    def quoted(path: Path) -> str:
+        return path.resolve().as_posix().replace(":", r"\:").replace("'", r"'\\\''")
+
+    fonts_opt = f":fontsdir='{quoted(FONTS_DIR)}'" if FONTS_DIR.exists() else ""
+    return f"subtitles=filename='{quoted(ass_path)}'{fonts_opt}"
 
 
 # =========================
@@ -1266,6 +1304,23 @@ def build_image_segment(
     run_cmd(cmd, cwd=str(BASE_DIR))
 
 
+def get_slow_zoom_filter(seg_num: str, duration: float) -> str:
+    """A still picture comes a little closer, the next one goes a little away. The perspective filter counts parts of
+    a pixel, so the move is even: zoompan jumps by whole pixels and the picture trembles."""
+    if os.environ.get("STUDIO_MONTAGE_MOTION", "1") == "0":
+        return ""
+    last = max(1, int(round(duration * FPS)) - 1)
+    # The same speed for short and long lines, but never more than 12 %.
+    far = min(0.12, 0.018 * duration) / 2
+    step = f"min(on/{last},1)"
+    part = f"{far:.5f}*{step}" if int(extract_number(seg_num) or 0) % 2 == 0 else f"{far:.5f}*(1-{step})"
+    return (
+        f",perspective=x0='W*{part}':y0='H*{part}':x1='W*(1-{part})':y1='H*{part}'"
+        f":x2='W*{part}':y2='H*(1-{part})':x3='W*(1-{part})':y3='H*(1-{part})'"
+        ":interpolation=cubic:eval=frame"
+    )
+
+
 # Студія: "full" layout (STUDIO_MONTAGE_LAYOUT=full) — each picture alone on the whole 16:9 screen,
 # one after another, no blurred background and no side panels. Fade, subtitles, music and the
 # talking logo work as in the usual layout.
@@ -1291,6 +1346,7 @@ def build_fullscreen_image_segment(
         f"{source_crop_part}"
         f"scale={VIDEO_WIDTH}:{VIDEO_HEIGHT}:force_original_aspect_ratio=increase:flags=lanczos,"
         f"crop={VIDEO_WIDTH}:{VIDEO_HEIGHT},setsar=1,fps={FPS},format=yuv420p"
+        f"{get_slow_zoom_filter(seg_num, duration)}"
         f"{grain_part}{color_part}{fade_part}{subs_part}"
     )
 
@@ -1674,7 +1730,9 @@ def concat_segments(segments_dir: Path, output_path: Path):
     list_path = segments_dir / "_concat_list.txt"
     with open(list_path, "w", encoding="utf-8") as fh:
         for seg in files:
-            fh.write(f"file '{seg.resolve().as_posix()}'\n")
+            # Студія: an apostrophe in the name of the folder («Сім'я») closes the quote, so it is written its own way.
+            name = seg.resolve().as_posix().replace("'", "'\\''")
+            fh.write(f"file '{name}'\n")
 
     cmd = [
         FFMPEG_EXE,

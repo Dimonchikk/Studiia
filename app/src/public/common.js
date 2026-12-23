@@ -21,14 +21,37 @@ const countOf = (n, one, few, many) => {
 const clock = (t) => new Date(t).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
 
 // A message in the corner: kind "bad" (stays longer) or "ok".
-function say(text, kind = "bad", ms = kind === "bad" ? 12000 : 5000) {
+// act: a button in it, { label, go }. A message about keys gets one by itself.
+function say(text, kind = "bad", ms = kind === "bad" ? 12000 : 5000, act = null) {
+  if (!act && kind === "bad" && /«(Ключі|Генератори картинок)»/.test(text)) {
+    act = { label: "Відкрити налаштування", go: () => openTab(/Генератори картинок/.test(text) ? "images" : "keys") };
+  }
   const box = document.createElement("div");
   box.className = `say ${kind}`;
   box.innerHTML = `<span>${esc(text)}</span><button aria-label="Закрити">✕</button>`;
   box.lastChild.onclick = () => box.remove();
+  if (act) {
+    const button = document.createElement("button");
+    button.className = "act"; button.textContent = act.label;
+    button.onclick = () => { box.remove(); act.go(); };
+    box.insertBefore(button, box.lastChild);
+  }
   $("says").append(box);
   while ($("says").children.length > 3) $("says").firstChild.remove();
   setTimeout(() => box.remove(), ms);
+}
+
+// Something is finished: a message here, and one from Windows if the user is in another program.
+function tellDone(text, kind, act) {
+  say(text, kind, 15000, act);
+  if (window.studioWindow && window.studioWindow.done) window.studioWindow.done(text);
+}
+// The copied text, if it looks like one: a single word or a path is not what somebody wants to have read aloud.
+async function copiedText() {
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    return /\S\s+\S/.test(text) && !/^([a-z]:\\|https?:)\S*$/i.test(text) ? text : "";
+  } catch { return ""; }
 }
 
 // Resolves with true or false.
@@ -66,21 +89,24 @@ paintTheme();
 
 // ---------- sections and their tabs ----------
 const SECTIONS = {
-  video: "Зі сценарію — готове відео: біблія світу, промти, озвучка, картинки, монтаж",
+  home: "Озвучка, картинки й відео з вашого тексту",
+  video: "Зі сценарію — готове відео: озвучка, картинки, монтаж",
   voice: "Текст → mp3: один рядок — один файл",
   pictures: "Промти → картинки: один рядок — одна картинка",
   troubles: "Що траплялося під час роботи в усіх розділах",
-  settings: "Ключі, генератори картинок, Claude і GPT, тема, папки"
+  settings: "Ключі, генератори картинок, стандартні налаштування, Claude і GPT, тема, папки"
 };
-const lastTab = { video: "project", voice: "voice", pictures: "pictures", troubles: "troubles", settings: "keys" };
+const lastTab = { home: "home", video: "project", voice: "voice", pictures: "pictures", troubles: "troubles", settings: "keys" };
 const onTab = {}; // tab -> what to do when it opens
 const onFiles = {}; // section -> what to do with dropped .txt files
 let tabNow = "";
 const openedTab = () => tabNow;
 
+let keptSection = document.body.dataset.section; // the program opens in the section that was open last
 function openTab(name) {
   const section = Object.keys(lastTab).find((s) => s === name) || document.querySelector(`.tab[data-tab="${name}"]`).closest(".page").dataset.page;
   tabNow = name;
+  document.querySelectorAll("#says .ok").forEach((b) => b.remove()); // read already
   lastTab[section] = name;
   document.body.dataset.section = section;
   $("sectionSub").textContent = SECTIONS[section];
@@ -92,6 +118,10 @@ function openTab(name) {
   page.querySelectorAll(".tabs button").forEach((b) => current(b, b.dataset.tab === name));
   scrollTo({ top: 0, behavior: "instant" });
   if (onTab[name]) onTab[name]();
+  if (["home", "video", "voice", "pictures"].includes(section) && section !== keptSection) {
+    keptSection = section;
+    api("/api/look", { section }).catch(() => {});
+  }
 }
 document.querySelectorAll(".rail button[data-section]").forEach((b) => (b.onclick = () => openTab(lastTab[b.dataset.section])));
 document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => openTab(b.dataset.tab)));
@@ -119,7 +149,9 @@ $("updateBtn").onclick = async () => {
     if ($("updateText").textContent !== "Закриваюсь…") { updateText("Оновлення"); $("updateBtn").disabled = false; }
   }
 };
-findUpdate().catch(() => {}); // at the start quietly: only the dot
+findUpdate().then((u) => { // at the start quietly: the dot and one message
+  if (u.available) say(`Є нова версія Студії: ${u.version}.`, "ok", 20000, { label: "Оновити", go: () => $("updateBtn").click() });
+}).catch(() => {});
 
 // ---------- «Видалити Студію» ----------
 $("removeApp").onclick = async () => {
@@ -164,6 +196,6 @@ document.addEventListener("drop", async (e) => {
   document.body.classList.remove("dropping");
   const files = [...e.dataTransfer.files]; // read before the first await: the list is emptied after the event
   const take = onFiles[document.body.dataset.section];
-  if (!take) return say("Відкрийте «Відео», «Озвучку» або «Картинки» і перетягніть файл туди.");
+  if (!take) return say("Відкрийте «Початок», «Відео», «Озвучку» або «Картинки» і перетягніть файл туди.");
   if (files.length) await take(files);
 });

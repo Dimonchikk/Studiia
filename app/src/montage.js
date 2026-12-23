@@ -83,7 +83,7 @@ function isUpToDate(dir, numbers, assetsDir) {
       } catch {}
     }
   }
-  newest = Math.max(newest, mtime(path.join(dir, "lines.txt")), mtime(SCRIPT));
+  newest = Math.max(newest, mtime(path.join(dir, "lines.txt")));
   return made > newest;
 }
 
@@ -97,11 +97,15 @@ function killTree(child) {
  * lines: [{n, text}] in order. Resolves with the final video path.
  * options: { python, assetsDir, subtitles, signal, log, progress }
  */
-const LAYOUTS = { panels: "дві картинки + розмитий фон", full: "картинки по черзі на весь екран 16:9" };
+const LAYOUTS = { full: "картинки по черзі на весь екран", panels: "дві картинки + розмитий фон" };
 const LAYOUT_FILE = "монтаж — вигляд.txt";
+const SIZES = { horizontal: "1920x1080", vertical: "1080x1920", square: "1080x1080" };
+const LOOK_VERSION = "2"; // the pieces of an older look do not go together with the new ones
 
-async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, signal, log, progress }) {
-  layout = LAYOUTS[layout] ? layout : "panels";
+async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, format, signal, log, progress }) {
+  format = SIZES[format] ? format : "horizontal";
+  // Two pictures side by side fit only a wide video.
+  layout = LAYOUTS[layout] && format === "horizontal" ? layout : "full";
   const tools = findFfmpeg();
   if (!tools) throw new Error("Монтаж: не знайдено ffmpeg.exe і ffprobe.exe (папка ffmpeg у програмі).");
   const gpu = process.env.STUDIO_MONTAGE_GPU ? process.env.STUDIO_MONTAGE_GPU !== "0" : hasNvenc(tools.ffmpeg);
@@ -112,6 +116,7 @@ async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, sig
 
   // Subtitles: the script reads lines.txt (one line = one segment). Without the file it makes no subtitles.
   const linesFile = path.join(dir, "lines.txt");
+  let other = false; // the subtitles were switched on, off or changed
   if (subtitles) {
     const text = `${lines.map((l) => l.text.replace(/\s+/g, " ").trim()).join("\n")}\n`;
     let old = null;
@@ -119,27 +124,32 @@ async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, sig
       old = await fsp.readFile(linesFile, "utf8");
     } catch {}
     if (old !== text) {
+      other = true;
       await fsp.writeFile(linesFile, text, "utf8");
       fs.rmSync(path.join(dir, SEGMENTS), { recursive: true, force: true }); // subtitles are burnt into segments
     }
   } else if (fs.existsSync(linesFile)) {
+    other = true;
     await fsp.rm(linesFile, { force: true });
     fs.rmSync(path.join(dir, SEGMENTS), { recursive: true, force: true });
   }
 
   // Another look: every piece is made again. The file is newer than the old video, so that is redone too.
   const layoutFile = path.join(dir, LAYOUT_FILE);
-  let oldLayout = "panels";
+  const look = `${layout} ${format} ${LOOK_VERSION}`;
+  let oldLook = "panels";
   try {
-    oldLayout = (await fsp.readFile(layoutFile, "utf8")).trim() || "panels";
+    oldLook = (await fsp.readFile(layoutFile, "utf8")).trim() || "panels";
   } catch {}
-  if (oldLayout !== layout || !fs.existsSync(layoutFile)) {
-    if (oldLayout !== layout) fs.rmSync(path.join(dir, SEGMENTS), { recursive: true, force: true });
-    await fsp.writeFile(layoutFile, `${layout}\n`, "utf8");
-    if (oldLayout !== layout) await fsp.rm(path.join(dir, FINAL), { force: true });
+  // A finished video of an older version stays as it is, unless its shape was wrong (they all were 16:9).
+  const finished = !other && oldLook === layout && format === "horizontal" && isUpToDate(dir, numbers, assetsDir);
+  if ((oldLook !== look || other) && !finished) {
+    fs.rmSync(path.join(dir, SEGMENTS), { recursive: true, force: true });
+    await fsp.writeFile(layoutFile, `${look}\n`, "utf8");
+    await fsp.rm(path.join(dir, FINAL), { force: true });
   }
 
-  if (isUpToDate(dir, numbers, assetsDir)) {
+  if (finished || isUpToDate(dir, numbers, assetsDir)) {
     progress("video", total, total);
     log(`Відео: вже змонтоване — ${path.join(dir, FINAL)}`);
     return path.join(dir, FINAL);
@@ -147,7 +157,7 @@ async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, sig
 
   const dropped = dropStaleSegments(dir, numbers);
   if (dropped) log(`Відео: ${dropped} шматків зроблено зі старих картинок чи mp3 — перемонтую їх.`);
-  log(`Відео: монтую ${total} кадрів — ${LAYOUTS[layout]}${subtitles ? ", із субтитрами" : ""} (${gpu ? "відеокарта NVIDIA" : "процесор — відеокарти NVIDIA немає, буде повільніше"})...`);
+  log(`Відео: монтую ${total} кадрів — ${SIZES[format].replace("x", "×")}, ${LAYOUTS[layout]}${subtitles ? ", із субтитрами" : ""} (${gpu ? "відеокарта NVIDIA" : "процесор — відеокарти NVIDIA немає, буде повільніше"})...`);
   progress("video", 0, total);
 
   const started = Date.now();
@@ -163,7 +173,9 @@ async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, sig
         STUDIO_FFMPEG: tools.ffmpeg,
         STUDIO_FFPROBE: tools.ffprobe,
         STUDIO_MONTAGE_GPU: gpu ? "1" : "0",
-        STUDIO_MONTAGE_LAYOUT: layout
+        STUDIO_MONTAGE_LAYOUT: layout,
+        STUDIO_MONTAGE_SIZE: SIZES[format],
+        STUDIO_MONTAGE_FPS: layout === "full" ? "30" : "60"
       }
     });
     const onAbort = () => killTree(child);
@@ -176,7 +188,8 @@ async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, sig
       tail.push(line);
       if (tail.length > 40) tail = tail.slice(-40);
       if (/^\[ERROR (\d+)\]/.test(line) || /^\[SKIP\] /.test(line) || /^\[SYNC\] ВНИМАНИЕ/.test(line)) log(`Відео: ${line}`);
-      if (/^\[(MUSIC|LOGO)\] (Фоновая|Говорящий|ВНИМАНИЕ)/.test(line)) log(`Відео: ${line}`);
+      if (/^\[MUSIC\] Фоновая(?!.*НЕ )/.test(line)) log("Відео: фонову музику додано.");
+      if (/^\[LOGO\] Говорящий(?!.*НЕ )/.test(line)) log("Відео: говорячий логотип додано.");
       if (/^\[GPU\] /.test(line)) log(`Відео: ${line.slice(6)}`);
       if (/^Preparing final assembly/.test(line)) log("Відео: усі шматки готові, склеюю в одне відео...");
       if (/^Final check:/.test(line)) log(`Відео: ${line}`);
@@ -223,4 +236,27 @@ async function makeVideo(dir, lines, { python, assetsDir, subtitles, layout, sig
   return path.join(dir, FINAL);
 }
 
-module.exports = { makeVideo, FINAL, findFfmpeg, LAYOUTS };
+// Many mp3 of the same voice as one file: the sound is copied as it is, nothing is lost.
+async function joinSounds(files, target) {
+  const tools = findFfmpeg();
+  if (!tools) throw new Error("Не знайдено ffmpeg.exe (папка ffmpeg у програмі).");
+  const list = `${target}.список.txt`;
+  const temp = `${target}.part.mp3`;
+  await fsp.writeFile(list, files.map((f) => `file '${f.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`).join("\n"), "utf8");
+  try {
+    await new Promise((resolve, reject) => {
+      const child = spawn(tools.ffmpeg, ["-hide_banner", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", temp], { windowsHide: true });
+      let said = "";
+      child.stderr.on("data", (d) => (said += d));
+      child.on("error", reject);
+      child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`Не вдалося зʼєднати mp3. ${said.trim().split("\n").pop()}`))));
+    });
+    await fsp.rename(temp, target);
+  } finally {
+    await fsp.rm(list, { force: true });
+    await fsp.rm(temp, { force: true });
+  }
+  return target;
+}
+
+module.exports = { makeVideo, joinSounds, FINAL, findFfmpeg, LAYOUTS };

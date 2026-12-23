@@ -59,7 +59,9 @@ function detectLanguage(text) {
     const ukrainian = count(/[іїєґ]/g), russian = count(/[ыэё]/g), hard = count(/ъ/g);
     if (ukrainian > russian) return "uk";
     if (russian) return "ru";
-    return hard > letters * 0.005 ? "bg" : "";
+    if (hard > letters * 0.005) return "bg";
+    // No letter tells: a few little words do, otherwise it is Ukrainian.
+    return /(^|[^\p{L}])(и|что|как|или|только|привет|если|его|был|была|они)(?![\p{L}])/u.test(sample) ? "ru" : "uk";
   }
   if (alphabet !== "latin") return alphabet;
 

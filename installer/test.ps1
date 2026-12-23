@@ -31,6 +31,13 @@ if ((Test-Path $mp3) -and (Get-Item $mp3).Length -gt 5000) {
     Check ([double]::Parse($sec, [cultureinfo]::InvariantCulture) -gt 1) "справжня озвучка українською, $sec с"
 } else { Write-Host '::warning::Microsoft не віддав озвучку, цю перевірку пропущено' }
 
+# Монтаж: вертикальне відео із субтитрами, папка з апострофом у назві.
+$env:ELECTRON_RUN_AS_NODE = '1'
+& "$dir\Studio.exe" "$PSScriptRoot\test-montage.js" $app (Join-Path $env:RUNNER_TEMP 'montage') | Out-String | Write-Host
+$code = $LASTEXITCODE
+Remove-Item Env:ELECTRON_RUN_AS_NODE
+Check ($code -eq 0) 'вертикальне відео 1080x1920 із субтитрами, один mp3, свій шрифт'
+
 function Get-StudioUrl {
     foreach ($i in 1..60) {
         $ids = @(Get-Process Studio -ErrorAction SilentlyContinue | ForEach-Object Id)
@@ -82,6 +89,9 @@ Set-Content "$docs\.env" 'TEST=1'
 Start-Process "$dir\Studio.exe"
 $url = Get-StudioUrl
 Check $url 'програма відкрилася'
+$std = (Invoke-RestMethod "$url/api/state").standards
+Check (($std.video.format -eq 'horizontal') -and ($std.video.layout -eq 'full') -and ($std.images.numbers -eq 'one') -and ($std.video.voice -eq 'uk-UA-OstapNeural')) 'стандартні налаштування після встановлення'
+Check ((Get-Content "$docs\studio.log" -Raw -Encoding utf8) -notmatch 'Помилка') 'у журналі програми немає помилок'
 $h = @{ 'x-studio' = '1' }
 Start-Sleep 2
 Check ((Get-Content "$claude\claude_desktop_config.json" -Raw) -notmatch 'stara') 'старе підключення Claude отримало новий шлях'

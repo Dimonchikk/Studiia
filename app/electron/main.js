@@ -3,7 +3,7 @@
 // Студія as a desktop program (Electron).
 // The window shows the same page as before; the generation server runs inside this process on a free local port.
 
-const { app, BrowserWindow, dialog, ipcMain, shell, Menu, nativeTheme } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell, Menu, nativeTheme, Notification, powerSaveBlocker } = require("electron");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -59,6 +59,33 @@ nativeTheme.themeSource = studio.readLook().theme;
 ipcMain.on("theme", (_event, theme) => {
   if (["system", "light", "dark"].includes(theme)) nativeTheme.themeSource = theme;
 });
+// The work is over while the user is elsewhere: a message of Windows and a blinking button on the taskbar.
+ipcMain.on("done", (_event, text) => {
+  if (!mainWindow || mainWindow.isFocused()) return;
+  mainWindow.flashFrame(true);
+  if (!Notification.isSupported()) return;
+  const note = new Notification({ title: "Студія", body: String(text).slice(0, 200), icon: ICON });
+  note.on("click", showWindow);
+  note.show();
+});
+function showWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+// Windows must not fall asleep in the middle of the work. The screen may go dark.
+let awake = null;
+setInterval(() => {
+  const busy = studio.isRunning();
+  if (busy && awake === null) awake = powerSaveBlocker.start("prevent-app-suspension");
+  else if (!busy && awake !== null) {
+    powerSaveBlocker.stop(awake);
+    awake = null;
+  }
+}, 5000);
+
 nativeTheme.on("updated", () => {
   if (!mainWindow) return;
   mainWindow.setBackgroundColor(colors().bg);
@@ -176,6 +203,8 @@ function createWindow(url) {
     studio.stopRun();
   });
 
+  mainWindow.on("focus", () => mainWindow.flashFrame(false));
+
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
@@ -183,12 +212,7 @@ function createWindow(url) {
   mainWindow.loadURL(url);
 }
 
-app.on("second-instance", () => {
-  if (!mainWindow) return;
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.show();
-  mainWindow.focus();
-});
+app.on("second-instance", showWindow);
 
 app.on("before-quit", () => {
   quitting = true;

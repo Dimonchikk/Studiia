@@ -91,14 +91,14 @@ function paint(){if(T)R.dataset.theme=T;R.dataset.mode=T||(mq.matches?"dark":"li
 
 <section id="parts" class="w">
 <div class="feat" style="--c:var(--blue)"><div><h2>Озвучка без ключів і реєстрації</h2><p>Встав текст, вибери голос, натисни «Старт». Кожен рядок стане окремим mp3.</p>
-<ul><li>Голоси Microsoft для багатьох мов, українською теж</li><li>Пошук голосів, прослуховування й улюблені</li><li>Змінив один рядок: переозвучиться тільки він</li></ul></div>
+<ul><li>Голоси Microsoft для багатьох мов, українською теж</li><li>Пошук голосів, прослуховування й улюблені</li><li>Окремі mp3 або все одним файлом</li><li>Змінив один рядок: переозвучиться тільки він</li></ul></div>
 <div class="shot"><img class="l" src="img/voice-light.png" width="1980" height="1200" alt="Розділ «Озвучка»: текст зліва, готовий список рядків справа"><img class="d" src="img/voice-dark.png" width="1980" height="1200" alt="Розділ «Озвучка»: текст зліва, готовий список рядків справа"></div></div>
 <div class="feat r" style="--c:var(--orange)"><div><h2>Картинки цілим списком</h2><p>Один промт на рядок. Програма малює по черзі й складає все в папку з номерами.</p>
 <ul><li>Формати 16:9, 9:16 і 1:1</li><li>Орієнтовну ціну видно до старту</li><li>Закінчився денний ліміт: програма зачекає і продовжить</li></ul></div>
 <div class="shot"><img class="l" loading="lazy" src="img/pictures-light.png" width="1980" height="1200" alt="Розділ «Картинки»: список промтів і налаштування формату"><img class="d" loading="lazy" src="img/pictures-dark.png" width="1980" height="1200" alt="Розділ «Картинки»: список промтів і налаштування формату"></div></div>
 <div class="feat" style="--c:var(--violet)"><div><h2>Відео зі сценарію</h2><p>Програма сама пише промти, озвучує, малює, перевіряє кожен кадр і монтує.</p>
-<ul><li>Субтитри, фонова музика й логотип за бажанням</li><li>Кілька сценаріїв можна поставити в чергу</li><li>Закрив посеред роботи: натисни «Продовжити»</li></ul></div>
-<div class="shot"><img class="l" loading="lazy" src="img/video-light.png" width="1980" height="1200" alt="Розділ «Відео»: етапи роботи, голос і стиль картинок"><img class="d" loading="lazy" src="img/video-dark.png" width="1980" height="1200" alt="Розділ «Відео»: етапи роботи, голос і стиль картинок"></div></div>
+<ul><li>16:9 для YouTube, 9:16 для Shorts, Reels і TikTok, квадрат 1:1</li><li>Субтитри, фонова музика й логотип за бажанням</li><li>Кілька сценаріїв можна поставити в чергу</li><li>Закрив посеред роботи: натисни «Продовжити»</li></ul></div>
+<div class="shot"><img class="l" loading="lazy" src="img/video-light.png" width="1980" height="1200" alt="Розділ «Відео»: готовий проєкт, етапи роботи і сценарій"><img class="d" loading="lazy" src="img/video-dark.png" width="1980" height="1200" alt="Розділ «Відео»: етапи роботи, голос і стиль картинок"></div></div>
 </section>
 
 <section id="claude" class="w"><h2>Попроси Claude або ChatGPT</h2><p class="lead soft">Підключи застосунок у «Налаштуваннях», і він сам працюватиме у «Студії». Через Tailscale це можна робити й з телефона: комп'ютер має бути ввімкнений, а «Студія» відкрита.</p>
@@ -112,7 +112,7 @@ function paint(){if(T)R.dataset.theme=T;R.dataset.mode=T||(mq.matches?"dark":"li
 
 <section id="install" class="w"><h2>Встановлення</h2><ol class="st"><li><h3>Завантаж і запусти</h3><p>Файл Studiia-setup.exe. Папку можна вибрати. Права адміністратора не потрібні, на диску треба близько 2 ГБ.</p></li>
 <li><h3>Дозволь запуск</h3><p>Програма не має платного цифрового підпису, тому Windows може показати синє вікно. Натисни «Докладніше», потім «Виконати однаково».</p></li>
-<li><h3>Почни з озвучки</h3><p>Відкрий «Студію» з ярлика, встав кілька рядків і натисни «Старт». Ключі для цього не потрібні.</p></li></ol>
+<li><h3>Послухай приклад</h3><p>Відкрий «Студію» і натисни «Приклад» на першому екрані. Ключі для цього не потрібні, налаштовувати нічого не треба.</p></li></ol>
 <p style="margin-top:34px"><a class="btn" data-dl href="https://github.com/Dimonchikk/Studiia/releases">Завантажити для Windows</a></p></section>
 
 <section class="w qa"><h2>Питання</h2><div>

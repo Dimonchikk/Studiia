@@ -710,6 +710,7 @@ async function runProject({ dir, name, scriptText, settings, keys, montageAssets
         assetsDir: montageAssets,
         subtitles: settings.subtitles,
         layout: settings.layout,
+        format: settings.format,
         signal,
         log,
         progress

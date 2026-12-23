@@ -5,3 +5,4 @@ edge-tts 7.4.2 — умови лежать у resources\app\python\packages\edge
 Python — Python Software Foundation License, resources\app\python\LICENSE.txt
 Electron і Chromium — LICENSE і LICENSES.chromium.html
 Бібліотеки Node.js — ліцензії лежать у папках resources\app\node_modules
+Шрифт Montserrat (субтитри) — SIL Open Font License 1.1, resources\app\src\montserrat-OFL.txt. Код: https://github.com/JulietaUla/Montserrat

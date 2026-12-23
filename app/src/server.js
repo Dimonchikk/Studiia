@@ -18,11 +18,11 @@ const images = require("./images");
 const tts = require("./tts");
 const montage = require("./montage");
 const flow = require("./flow");
-const { parseNumbered } = require("./lines");
+const { parseNumbered, splitIntoLines } = require("./lines");
 const { LANGUAGES, detectLanguage, voiceLanguage } = require("./language");
 const { needsPerson } = require("./patience");
 const troublesLog = require("./troubles");
-const { Batch } = require("./batch");
+const { Batch, nameFrom, safeFile } = require("./batch");
 const voiceSpec = require("./batch-voice");
 const imageSpec = require("./batch-images");
 const aiLink = require("./ai-link");
@@ -65,6 +65,27 @@ if (APP_MODE) {
   });
 }
 
+// What a new work begins with right after the program is installed. The user's own choice is kept in стандарти.json.
+const FACTORY = {
+  video: {
+    voice: "uk-UA-OstapNeural", // when the language of the text is not clear; otherwise the voice follows the text
+    voiceAuto: true,
+    rate: 0,
+    volume: 0,
+    format: "horizontal",
+    style: "realistic",
+    concurrency: 4,
+    withAudio: true,
+    withVideo: true,
+    subtitles: false,
+    layout: "full",
+    split: { mode: "auto", min: 40, max: 150 }
+  },
+  voice: { voice: "uk-UA-OstapNeural", voiceAuto: true, rate: 0, volume: 0, split: "asis", max: 180, min: 150, prefix: false },
+  images: { format: "horizontal", concurrency: 4, numbers: "one" } // 1.jpg goes with 1.mp3
+};
+
+// For the fields missing in works of the older versions: they stay as they were made.
 const DEFAULT_SETTINGS = {
   voice: "en-US-ChristopherNeural",
   voiceAuto: true, // the voice follows the language of the script
@@ -454,6 +475,7 @@ async function describeProject(name) {
   const text = await scriptOf(projectDir(clean)).catch(() => "");
   return {
     name: clean,
+    created: (metaOf(projectDir(clean)) || {}).created || "",
     external: external && fs.existsSync(external) ? external : "",
     missing: external && !fs.existsSync(external) ? external : "",
     own: hasOwn ? own : "",
@@ -524,6 +546,44 @@ function cleanSettings(input) {
   };
 }
 
+// ---------- the standard settings ----------
+
+const STANDARDS_PATH = path.join(DATA_DIR, "стандарти.json");
+const CLEAN = { video: (s) => cleanSettings(s), voice: (s) => batches.voice.spec.clean(s), images: (s) => batches.images.spec.clean(s) };
+function ownStandards() {
+  try {
+    const own = JSON.parse(fs.readFileSync(STANDARDS_PATH, "utf8"));
+    return own && typeof own === "object" ? own : {};
+  } catch {
+    return {};
+  }
+}
+const standard = (kind) => CLEAN[kind]({ ...FACTORY[kind], ...ownStandards()[kind] });
+const standards = () => ({ video: standard("video"), voice: standard("voice"), images: standard("images"), own: Object.keys(ownStandards()) });
+// settings: null brings back what was there after the installation.
+function keepStandard(kind, settings) {
+  if (!FACTORY[kind]) throw new Error("Невідомий розділ.");
+  const own = ownStandards();
+  if (settings) {
+    own[kind] = CLEAN[kind]({ ...standard(kind), ...settings });
+    // The voice of each language is remembered apart (voices.json); a voice for one work must not read all the others.
+    delete own[kind].voice;
+    delete own[kind].voiceAuto;
+  } else delete own[kind];
+  if (Object.keys(own).length) fs.writeFileSync(STANDARDS_PATH, `${JSON.stringify(own, null, 2)}\n`, "utf8");
+  else fs.rmSync(STANDARDS_PATH, { force: true });
+  return standards();
+}
+
+// What a script will become, before anything is spent.
+function estimate({ script, settings }) {
+  const s = cleanSettings({ ...standard("video"), ...settings });
+  const text = plainText(script);
+  const lines = text ? splitIntoLines(text, s.split) : [];
+  const chars = lines.reduce((n, l) => n + l.text.length, 0);
+  return { frames: lines.length, seconds: Math.round(chars / 16 / (1 + s.rate / 100)), cost: lines.length * imageSpec.priceOf(s.format), free: imageSpec.freeADay(s.format) };
+}
+
 async function loadProject(name) {
   const dir = projectDir(name);
   const meta = (await pipeline.readJson(path.join(dir, pipeline.FILES.project))) || {};
@@ -568,7 +628,7 @@ const scriptOf = async (dir) => {
 async function addProject({ fileName, script, scriptPath, settings, folder: chosen }) {
   const text = plainText(script);
   if (!text) throw new Error("файл порожній.");
-  let base = String(fileName || "").replace(/\.txt$/i, "");
+  let base = String(fileName || "").replace(/\.txt$/i, "").trim() || nameFrom(text) || "Нове відео";
   const file = scriptPath && fs.existsSync(scriptPath) ? path.resolve(scriptPath) : "";
   if (file) {
     const folder = path.dirname(file);
@@ -597,7 +657,7 @@ async function addProject({ fileName, script, scriptPath, settings, folder: chos
     }
     bindProjectFolder(name, { scriptPath: file, chosen });
     const meta = await pipeline.readJson(path.join(dir, pipeline.FILES.project)).catch(() => null);
-    let wanted = cleanSettings((meta && meta.settings) || settings);
+    let wanted = cleanSettings((meta && meta.settings) || { ...standard("video"), ...settings });
     const language = detectLanguage(text);
     // A new project gets the voice the user picked last for this language.
     if (!(meta && meta.settings) && wanted.voiceAuto && language) wanted = { ...wanted, voice: voiceFor(language) };
@@ -803,8 +863,7 @@ const batches = {
     spec: voiceSpec({
       cleanVoice: (voice) => cleanSettings({ voice }).voice,
       voiceFor,
-      // A short Cyrillic text may have no letter that tells the language; an English voice would not read it at all.
-      detectLanguage: (text) => detectLanguage(text) || ((String(text).match(/\p{Script=Cyrillic}/gu) || []).length > String(text).length / 2 ? "uk" : ""),
+      detectLanguage,
       voiceLanguage,
       languageName: (code) => LANGUAGES[code].name
     })
@@ -888,7 +947,7 @@ async function batchApi(req, res, kind, action, url) {
   }
   const body = await readBody(req);
   const ids = (Array.isArray(body.ids) ? body.ids : [body.id]).map(String);
-  if (action === "add") return sendJson(res, 200, { id: batch.add(body).id });
+  if (action === "add") return sendJson(res, 200, { id: batch.add({ ...body, settings: { ...standard(kind), ...body.settings } }).id });
   if (action === "save") return sendJson(res, 200, await batch.view(batch.update(body.id, body), true));
   if (action === "start") return sendJson(res, 200, await batch.start(ids, { overwrite: body.overwrite === true }));
   if (action === "redo") return sendJson(res, 200, await batch.start([ids[0]], { only: [String(body.stem)] }));
@@ -907,6 +966,14 @@ async function batchApi(req, res, kind, action, url) {
     const file = path.join(item.outDir, "рядки.txt");
     await fsp.writeFile(file, `${batch.spec.rows(item).rows.map((r) => r.text).join("\r\n")}\r\n`, "utf8");
     return sendJson(res, 200, { file });
+  } else if (action === "join" && kind === "voice") {
+    // All lines one after another in one mp3, for those who edit the video elsewhere.
+    const item = batch.need(body.id);
+    const view = await batch.view(item, true);
+    if (!view.total || view.left) throw new Error("Спершу озвучте всі рядки: натисніть «Старт».");
+    const files = await Promise.all(view.rows.map((r) => batch.fileOf(item.id, r.stem)));
+    const file = path.join(item.outDir, `${safeFile(item.name)} — усе разом.mp3`);
+    return sendJson(res, 200, { file: await montage.joinSounds(files, file) });
   } else return sendJson(res, 404, { error: "Not found" });
   return sendJson(res, 200, { ok: true });
 }
@@ -1067,13 +1134,19 @@ async function keyStatus(check, testModel = false) {
 const THEMES = ["system", "light", "dark"];
 function readLook() {
   try {
-    const { theme } = JSON.parse(fs.readFileSync(LOOK_PATH, "utf8"));
-    if (THEMES.includes(theme)) return { theme };
+    const { theme, section } = JSON.parse(fs.readFileSync(LOOK_PATH, "utf8"));
+    return { theme: THEMES.includes(theme) ? theme : "system", section: OPENED.includes(section) ? section : "home" };
   } catch {}
-  return { theme: "system" };
+  return { theme: "system", section: "home" };
 }
-function writeLook({ theme }) {
-  const look = { theme: THEMES.includes(theme) ? theme : "system" };
+// section: the one that was open last, the program opens there again.
+const OPENED = ["home", "video", "voice", "pictures"];
+function writeLook(changed) {
+  const old = readLook();
+  const look = {
+    theme: THEMES.includes(changed.theme) ? changed.theme : old.theme,
+    section: OPENED.includes(changed.section) ? changed.section : old.section
+  };
   fs.writeFileSync(LOOK_PATH, `${JSON.stringify(look)}\n`, "utf8");
   return look;
 }
@@ -1156,7 +1229,9 @@ async function handle(req, res) {
   }
   if (route === "GET /") {
     // The theme is written into the page itself, so a light window does not flash dark while it loads.
-    const page = (await fsp.readFile(PAGE_PATH, "utf8")).replace('data-theme="system"', `data-theme="${readLook().theme}"`);
+    const page = (await fsp.readFile(PAGE_PATH, "utf8"))
+      .replace('data-theme="system"', `data-theme="${readLook().theme}"`)
+      .replace('data-section="home"', `data-section="${readLook().section}"`);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     return res.end(page);
   }
@@ -1182,7 +1257,8 @@ async function handle(req, res) {
       projects: await Promise.all((await listProjects()).map(describeProject)),
       run: publicRun(),
       unseen: troubles.list().unseen,
-      defaults: DEFAULT_SETTINGS,
+      defaults: standard("video"),
+      standards: standards(),
       styles: Object.fromEntries(Object.entries(claude.STYLES).map(([k, v]) => [k, v.label])),
       formats: Object.fromEntries(Object.entries(images.FORMATS).map(([k, v]) => [k, v.label]))
     });
@@ -1242,6 +1318,11 @@ async function handle(req, res) {
     const body = await readBody(req);
     return sendJson(res, 200, { dir: await moveProject(body.name, body.folder) });
   }
+  if (route === "POST /api/standard") {
+    const { kind, settings } = await readBody(req);
+    return sendJson(res, 200, { standards: keepStandard(kind, settings) });
+  }
+  if (route === "POST /api/project/estimate") return sendJson(res, 200, estimate(await readBody(req)));
   if (route === "GET /api/folder") return sendJson(res, 200, folderStatus());
   if (route === "POST /api/folder") return sendJson(res, 200, writeFolder((await readBody(req)).base));
   if (route === "POST /api/project/remove") {
@@ -1401,7 +1482,7 @@ function isRunning() {
   return run.running || Object.values(batches).some((b) => b.running);
 }
 
-module.exports = { hooks, letGo, standardFolder, start, isRunning, stopRun: closeRun, readLook, PROJECTS_DIR, DATA_DIR };
+module.exports = { hooks, letGo, readLook, standardFolder, start, isRunning, stopRun: closeRun, PROJECTS_DIR, DATA_DIR };
 
 // Started directly (ЗАПУСТИТИ.cmd or Студія.vbs): fixed port and a browser window.
 if (require.main === module) {

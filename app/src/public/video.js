@@ -2,7 +2,7 @@
 let state = null, voices = [], current = null, running = false;
 
 function setChip(el, info) {
-  if (!info.set) { el.textContent = "не вписано"; el.className = "chip bad"; return; }
+  if (!info.set) { el.textContent = "не вписано"; el.className = "chip"; return; }
   if (info.ok === true) { el.textContent = "✓ працює"; el.className = "chip ok"; return; }
   if (info.ok === false) { el.textContent = "✗ " + (info.message || "не працює"); el.className = "chip bad"; return; }
   el.textContent = "вписано"; el.className = "chip";
@@ -51,7 +51,7 @@ function showKeys(k) {
   setChip($("kCloudflare"), k.cloudflare);
   if (k.flow) {
     const f = k.flow, chip = $("kFlow");
-    if (!f.set) { chip.textContent = "не вписано"; chip.className = "chip bad"; }
+    if (!f.set) { chip.textContent = "не вписано"; chip.className = "chip"; }
     else if (f.ok === true) { chip.textContent = "✓ вхід у Google є"; chip.className = "chip ok"; }
     else if (f.ok === false) { chip.textContent = "✗ " + (f.message || "не працює"); chip.className = "chip bad"; }
     else { chip.textContent = "вписано"; chip.className = "chip"; }
@@ -115,15 +115,22 @@ function showKeysNeeded(k) {
     ? Boolean(k.flow && k.flow.set && k.flow.ok !== false)
     : Boolean(k.cloudflare && k.cloudflare.set && k.cloudflare.ok !== false);
   const missing = [];
-  if (!textOk) missing.push(textKey && textKey.set ? "ключ для тексту не працює" : "немає ключа для тексту (крок 1)");
-  const where = " (вкладка «Генератори картинок»)";
-  if (!cfOk && useFlow) missing.push((k.flow && k.flow.set ? "Google Flow: " + (k.flow.message || "не працює") : "немає посилання на проєкт Google Flow") + where);
-  else if (!cfOk) missing.push((k.cloudflare && k.cloudflare.set ? "ключ Cloudflare не працює" : "немає ключів Cloudflare для картинок") + where);
-  $("keysMissing").textContent = missing.length ? missing.join(", ") + "." : "";
+  // Red is only for a key that was entered and does not work; one that is not there yet is no mistake.
+  const textBad = Boolean(!textOk && textKey && textKey.set);
+  const picture = (useFlow ? k.flow : k.cloudflare) || {}, pictureBad = Boolean(!cfOk && picture.set);
+  if (!textOk) missing.push(textBad ? "ключ для тексту не працює" : "ключ для тексту: він придумує кадри");
+  if (!cfOk && useFlow) missing.push(pictureBad ? "Google Flow: " + (picture.message || "не працює") : "посилання на проєкт Google Flow: він малює");
+  else if (!cfOk) missing.push(pictureBad ? "ключ Cloudflare не працює" : "ключ Cloudflare: він малює, безкоштовно");
+  const bad = textBad || pictureBad;
+  $("keysTitle").textContent = bad ? "Перевірте ключі." : "Для відео ще треба:";
+  $("keysMissing").textContent = missing.length ? missing.join("; ") + "." : "";
   $("keysBanner").hidden = !missing.length;
-  $("keysDot").hidden = textOk;
-  $("genDot").hidden = cfOk;
-  $("settingsDot").hidden = textOk && cfOk;
+  $("keysBanner").className = `banner ${bad ? "" : "plain"}`;
+  $("keysLink").textContent = bad ? "Відкрити ключі" : "Підключити";
+  $("keysLink").onclick = (e) => { e.preventDefault(); openTab(textOk ? "images" : "keys"); };
+  $("keysDot").hidden = !textBad;
+  $("genDot").hidden = !pictureBad;
+  $("settingsDot").hidden = !bad;
   $("step1num").className = "stepnum " + (textOk ? "done" : "todo");
   $("step2num").className = "stepnum " + (cfOk ? "done" : "todo");
   $("step1num").textContent = textOk ? "✓" : "1";
@@ -145,7 +152,7 @@ function settingsFromForm() {
     rate: Number($("rate").value), volume: Number($("volume").value),
     format: $("format").value, style: $("style").value, concurrency: Number($("concurrency").value),
     withAudio: $("withAudio").checked,
-    withVideo: $("withVideo").checked, subtitles: $("subtitles").checked, layout: $("layout").value,
+    withVideo: $("withVideo").checked, subtitles: $("subtitles").checked, layout: wideLayout,
     split: { mode: $("splitMode").value, min: Number($("splitMin").value), max: Number($("splitMax").value) }
   };
 }
@@ -154,12 +161,35 @@ function fillSettings(s) {
   $("rate").value = s.rate; $("volume").value = s.volume; $("format").value = s.format;
   $("concurrency").value = s.concurrency; $("withAudio").checked = s.withAudio;
   $("withVideo").checked = s.withVideo !== false; $("subtitles").checked = s.subtitles === true;
-  $("layout").value = s.layout === "full" ? "full" : "panels";
+  wideLayout = s.layout === "panels" ? "panels" : "full";
   $("splitMode").value = s.split.mode; $("splitMin").value = s.split.min; $("splitMax").value = s.split.max;
   voiceAuto = s.voiceAuto !== false;
   $("style").value = state.styles[s.style] ? s.style : "realistic";
-  showStyle();
+  showStyle(); showShape();
   selectVoice(s.voice);
+}
+// Two pictures side by side fit only 16:9, so in other shapes there is nothing to choose.
+let wideLayout = "full";
+function showShape() {
+  const wide = $("format").value === "horizontal";
+  $("layout").disabled = !wide || !$("withVideo").checked;
+  $("layout").value = wide ? wideLayout : "full";
+}
+// How many frames and minutes come out of the text, before anything is spent.
+let estimateTimer = null, estimateSeq = 0;
+function showEstimate() {
+  clearTimeout(estimateTimer);
+  const seq = ++estimateSeq, script = $("script").value;
+  if ($("script").readOnly || !script.trim()) { $("estimate").hidden = true; return; }
+  estimateTimer = setTimeout(async () => {
+    try {
+      const e = await api("/api/project/estimate", { script, settings: settingsFromForm() });
+      if (seq !== estimateSeq) return;
+      const cost = imageProv() === "flow" ? "" : e.frames <= e.free ? `картинки вкладаються в безкоштовний ліміт (≈ ${e.free} на день)` : `картинки ≈ $${e.cost.toFixed(2)}, безкоштовно ≈ ${e.free} на день`;
+      $("estimate").textContent = [`Вийде ≈ ${countOf(e.frames, "кадр", "кадри", "кадрів")}`, `${lasting(e.seconds)} відео`, cost].filter(Boolean).join(" · ");
+      $("estimate").hidden = !e.frames;
+    } catch {}
+  }, 350);
 }
 
 // The style can be changed until the project has its first picture.
@@ -219,7 +249,7 @@ function shortVoice(name) {
   return /Multilingual$/.test(short) ? short.replace(/Multilingual$/, " (багатомовний)") : short;
 }
 // The languages used most come first, then their other variants, then all the rest by name.
-const MAIN_LANGS = ["en-US", "en-GB", "es-ES", "es-MX", "fr-FR"];
+const MAIN_LANGS = ["uk-UA", "en-US", "en-GB", "pl-PL", "de-DE", "es-ES", "fr-FR"];
 function languageOptions(langs) {
   let names = null;
   try { names = new Intl.DisplayNames(["uk"], { type: "language", languageDisplay: "standard" }); } catch {}
@@ -255,7 +285,13 @@ function lockScript(locked) {
   $("script").readOnly = locked;
   for (const id of ["splitMode", "splitMin", "splitMax"]) $(id).disabled = locked;
   $("script").title = locked ? "Текст уже розбито на рядки. Для іншого тексту додайте новий проєкт" : "";
-  scriptInfo();
+  scriptInfo(); showEstimate();
+  // What there is nothing to see in yet is not shown.
+  const begun = Boolean(current && current.started) || isOpenLive();
+  $("barsBox").hidden = $("verify").hidden = !begun;
+  for (const name of ["check", "bible"]) document.querySelector(`.tabs [data-tab="${name}"]`).hidden = !begun;
+  if (!begun && ["check", "bible"].includes(openedTab())) openTab("project");
+  if (!begun && ["check", "bible"].includes(lastTab.video)) lastTab.video = "project";
 }
 
 let openSeq = 0; // only the last clicked project may fill the form
@@ -264,7 +300,7 @@ async function openProject(name) {
   const opened = await api(`/api/project?name=${encodeURIComponent(name)}`);
   if (seq !== openSeq) return;
   current = opened; dirty = false;
-  $("projectName").readOnly = true; $("saveTyped").hidden = true;
+  $("projectName").readOnly = true; $("saveTyped").hidden = $("makeTyped").hidden = true;
   $("projectName").value = current.name;
   showProjectFolder(current.dir, !current.started);
   $("script").value = current.script;
@@ -334,7 +370,7 @@ function newProject() {
   openSeq += 1;
   selected = ""; renderProjects();
   current = null; dirty = false;
-  $("projectName").readOnly = false; $("saveTyped").hidden = false;
+  $("projectName").readOnly = false; $("saveTyped").hidden = $("makeTyped").hidden = false;
   chosenFolder = "";
   $("projectName").value = ""; $("script").value = "";
   fillSettings(state.defaults); lockScript(false);
@@ -380,7 +416,7 @@ const isOpenLive = () => Boolean(running && current && current.name === live.pro
 function setRun(state) {
   running = state.running; live.project = state.project; live.queue = state.queue || [];
   live.halted = state.halted || ""; live.pauses = state.pauses || {};
-  $("stop").disabled = !running;
+  $("stop").hidden = !running;
   renderProjects();
   showQueueBanner();
   showBusy("video", state);
@@ -453,6 +489,12 @@ function connect() {
       await saveCurrent();
       await refreshProjects();
       if (current && current.name === ev.project) await openProject(ev.project);
+      const made = state.projects.find((p) => p.name === ev.project);
+      if (ev.error && !ev.stopped) tellDone(`«${ev.project}» зупинилось: ${ev.error}`, "bad");
+      else if (ev.ok && made) {
+        const video = /відео/.test(made.status.text);
+        tellDone(`${video ? "Відео готове" : "Готово"}: «${ev.project}».`, "ok", { label: video ? "Дивитися" : "Відкрити папку", go: () => api(video ? "/api/open-video" : "/api/open", { name: ev.project }).catch((e) => say(e.message)) });
+      } else if (!ev.stopped) tellDone(`«${ev.project}»: дечого бракує. Натисніть «Старт» ще раз: зробиться тільки це.`, "bad");
     }
   };
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };
@@ -529,7 +571,6 @@ function renderProjects() {
   $("removeAsk").hidden = true;
   $("removeProject").disabled = !selected || (running && selected === live.project);
   showStart();
-  $("forWhat").textContent = selected ? `Текст і налаштування проєкту «${selected}». Зміни зберігаються самі.` : "Проєкт не вибрано: текст і налаштування — для нового.";
   if (!list.length) { $("projectList").innerHTML = '<div class="empty"><b>Список порожній</b>Додайте сценарії .txt — по одному або кілька одразу</div>'; return; }
   $("projectList").replaceChildren(...list.map((p) => {
     const row = document.createElement("button");
@@ -556,6 +597,7 @@ function showStart() {
   const all = ((state && state.projects) || []).filter(canRun);
   $("startAll").textContent = all.length ? `▶ Усі по черзі (${all.length})` : "▶ Усі по черзі";
   $("startAll").disabled = !all.length;
+  $("startAll").hidden = ((state && state.projects) || []).length < 2;
   $("startAll").title = all.length ? "Незакінчені проєкти зі списку, згори вниз: " + all.map((p) => p.name).join(", ") : "Незакінчених проєктів немає";
 }
 
@@ -591,7 +633,7 @@ async function saveCurrent() {
     }
   } catch (e) { addLog("Не вдалося зберегти зміни проєкту: " + e.message); }
 }
-for (const id of ["sec-script", "sec-media", "sec-video"]) for (const type of ["input", "change"]) {
+for (const id of ["sec-script", "sec-media", "sec-video", "sec-more"]) for (const type of ["input", "change"]) {
   $(id).addEventListener(type, () => { if (!current) return; dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveCurrent, 300); });
 }
 
@@ -623,8 +665,8 @@ async function showAdded(name) {
 
 async function init() {
   await refreshProjects();
-  // "Горизонтальний 16:9" -> "16:9": the numbers say it all and fit the field.
-  $("format").innerHTML = Object.entries(state.formats).map(([k, v]) => `<option value="${k}">${(/\d+:\d+/.exec(v) || [v])[0]}</option>`).join("");
+  const FOR = { horizontal: "YouTube", vertical: "Shorts, Reels, TikTok", square: "квадрат" };
+  $("format").innerHTML = ["horizontal", "vertical", "square"].map((k) => `<option value="${k}">${(/\d+:\d+/.exec(state.formats[k]) || [k])[0]} — ${FOR[k]}</option>`).join("");
   $("style").innerHTML = Object.entries(state.styles).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   fillSettings(state.defaults); // the voice list takes a second: a script dropped meanwhile must not get empty settings
   try {
@@ -668,27 +710,44 @@ async function refreshFlowChip() {
   try { const { flow } = await api("/api/flow/status"); showKeys({ ...lastKeys, flow }); } catch {}
 }
 window.addEventListener("focus", refreshFlowChip);
-$("newProject").onclick = async () => {
-  openTab("project");
+async function newFromClipboard() {
   if (!(await mayLeaveForm())) return;
   await saveCurrent();
-  newProject(); $("projectName").focus();
-};
+  newProject();
+  $("script").value = await copiedText();
+  textChanged(); $("script").focus();
+}
+$("newProject").onclick = () => { openTab("project"); newFromClipboard().catch((e) => say(e.message)); };
+function textChanged() { scriptInfo(); showEstimate(); }
 // Pasted text becomes a project. Returns false if something is missing.
 async function addTyped() {
   const name = $("projectName").value.trim();
-  if (!name) { say("Вкажіть назву проєкту."); $("projectName").focus(); return false; }
-  if (!$("script").value.trim()) { say("Вставте текст сценарію."); return false; }
+  if (!$("script").value.trim()) { say("Вставте текст сценарію."); $("script").focus(); return false; }
   const added = await api("/api/project/add", { fileName: name, script: $("script").value, settings: settingsFromForm(), folder: chosenFolder });
   $("script").value = ""; // it is a project now
   await showAdded(added.name);
   return true;
 }
+$("makeTyped").onclick = () => $("start").click();
 $("saveTyped").onclick = () => addTyped().catch((e) => say(e.message));
 $("voiceLang").onchange = languagePicked;
 $("style").onchange = showStyle;
 $("voice").onchange = voicePicked;
-$("script").oninput = scriptInfo;
+$("script").oninput = textChanged;
+for (const id of ["splitMode", "splitMin", "splitMax", "rate"]) $(id).addEventListener("change", showEstimate);
+$("format").onchange = () => {
+  showShape(); showEstimate();
+  // Short vertical videos are mostly watched without sound.
+  if ($("format").value === "vertical" && !$("subtitles").checked) {
+    $("subtitles").checked = true;
+    say("Для вертикального відео ввімкнув субтитри. Не треба — вимкніть у блоці «Відео».", "ok", 7000);
+  }
+};
+$("layout").onchange = () => { wideLayout = $("layout").value; };
+$("withVideo").onchange = showShape;
+$("keepVideo").onclick = async () => {
+  try { await keepStandard("video", settingsFromForm()); say("Нові відео починатимуться з цих налаштувань. Змінити: «Налаштування» → «Стандартні».", "ok"); } catch (e) { say(e.message); }
+};
 $("addScripts").onclick = () => $("fileInput").click();
 $("fileInput").onchange = async (e) => {
   const files = [...e.target.files];
@@ -722,9 +781,7 @@ $("preview").onclick = async () => {
   $("preview").disabled = true;
   try {
     const firstLine = $("script").value.split(/[\n.!?]/).map((s) => s.trim()).find(Boolean);
-    const res = await api("/api/preview", { voice: $("voice").value, rate: Number($("rate").value), volume: Number($("volume").value), text: firstLine });
-    const url = URL.createObjectURL(await res.blob());
-    $("player").src = url; $("player").play();
+    $("player").src = await sample($("voice").value, { rate: Number($("rate").value), volume: Number($("volume").value), text: firstLine }); $("player").play();
   } catch (e) { say("Не вдалося озвучити: " + e.message); }
   finally { $("preview").disabled = false; }
 };
@@ -886,4 +943,3 @@ readFileOnce("importFlux", "importFluxFile", async (text) => {
 
 init().catch((e) => addLog("Помилка: " + e.message));
 console.log("studioFiles: " + (window.studioFiles ? "є" : "немає"));
-openTab("project");

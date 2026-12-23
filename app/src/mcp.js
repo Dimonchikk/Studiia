@@ -172,14 +172,14 @@ const TOOLS = [
     schema: {
       name: text("Name in the list, also the name of the folder"),
       prompts: { type: "array", items: { type: "string" }, minItems: 1, description: "One prompt per picture, without numbers" },
-      format: { type: "string", enum: ["horizontal", "vertical", "square"], description: "16:9 (default), 9:16 or 1:1" },
-      numbers_from_one: { type: "boolean", description: "Name files 1, 2, 3 (as the mp3 files are) instead of 000, 001, 002" },
+      format: { type: "string", enum: ["horizontal", "vertical", "square"], description: "16:9, 9:16 or 1:1. Leave out for the person's standard one (usually 16:9)" },
+      numbers_from_one: { type: "boolean", description: "true: files 1, 2, 3, the same numbers as the mp3 files have; false: 000, 001, 002. Leave out for the person's standard" },
       start: START
     },
     required: ["name", "prompts"],
     run(a) {
       const prompts = a.prompts.map((p) => String(p).replace(/\s+/g, " ").trim()).filter(Boolean);
-      return add("images", { name: a.name, text: prompts.map((p, i) => `${i + 1}. ${p}`).join("\n"), settings: defined({ format: a.format, numbers: a.numbers_from_one ? "one" : undefined }) }, a.start);
+      return add("images", { name: a.name, text: prompts.map((p, i) => `${i + 1}. ${p}`).join("\n"), settings: defined({ format: a.format, numbers: a.numbers_from_one === undefined ? undefined : a.numbers_from_one ? "one" : "zero" }) }, a.start);
     }
   },
   {
@@ -190,9 +190,9 @@ const TOOLS = [
       script: text("The whole script, in the language it must be read in"),
       voice: text("Voice from list_voices; without it the program chooses by the language"),
       style: text("Id of a picture style from studio_status.video_styles"),
-      format: { type: "string", enum: ["horizontal", "vertical", "square"] },
+      format: { type: "string", enum: ["horizontal", "vertical", "square"], description: "Shape of the pictures and of the video: 1920x1080, 1080x1920 (Shorts, Reels, TikTok) or 1080x1080" },
       one_line_one_frame: { type: "boolean", description: "The script is already cut: every line is one frame" },
-      subtitles: { type: "boolean" },
+      subtitles: { type: "boolean", description: "Burn subtitles into the video. Good for vertical videos" },
       start: START
     },
     required: ["name", "script"],

@@ -24,6 +24,18 @@ const safeFile = (name) =>
     .replace(/[. ]+$/, "")
     .slice(0, 80)
     .trim() || "Без назви";
+// "Старий маяк стояв на самому краю світу, де…" -> "Старий маяк стояв на самому"
+function nameFrom(text) {
+  const first = String(text || "").split("\n").map((l) => l.replace(/^\s*\d{1,5}\s*[.):\]-]\s*/, "").trim()).find(Boolean) || "";
+  let name = "";
+  for (const word of first.split(/\s+/).slice(0, 5)) {
+    if (name && name.length + word.length > 36) break;
+    name += `${name ? " " : ""}${word}`;
+    if (/[.!?…]["»”]?$/.test(word)) break;
+  }
+  name = name.replace(/[^\p{L}\p{N})]+$/u, "").replace(/^[^\p{L}\p{N}(]+/u, "").slice(0, 40);
+  return name ? safeFile(name) : "";
+}
 const samePath = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 
 async function writeAtomic(target, data) {
@@ -129,6 +141,7 @@ class Batch {
     const out = {
       id: item.id,
       name: item.name,
+      created: item.created || "",
       total: list.length,
       ready: list.length - left,
       left,
@@ -192,9 +205,10 @@ class Batch {
     }
   }
 
-  add({ name, text = "", sourcePath = "", settings, outDir }) {
+  // auto: the name is not the user's own yet, it follows the first words of the text.
+  add({ name, text = "", sourcePath = "", settings, outDir, auto = false }) {
     const body = String(text).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-    const title = this.freeName(String(name || "Без назви").replace(/\.txt$/i, ""));
+    const title = this.freeName((auto && nameFrom(body)) || String(name || "Без назви").replace(/\.txt$/i, ""));
     const item = {
       id: crypto.randomUUID(),
       name: title,
@@ -203,6 +217,7 @@ class Batch {
       settings: this.spec.fresh(this.spec.clean(settings), body),
       outDir: "",
       autoDir: !outDir,
+      autoName: auto === true,
       done: {},
       errors: {},
       created: new Date().toISOString()
@@ -220,6 +235,8 @@ class Batch {
     if (settings) item.settings = this.spec.clean({ ...item.settings, ...settings });
     item.settings = this.spec.follow(item.settings, item.text);
     const untouched = !Object.keys(item.done).length;
+    if (typeof name === "string" && name.trim() && safeFile(name) !== item.name) item.autoName = false;
+    else if (item.autoName && untouched) name = nameFrom(item.text) || name;
     if (typeof name === "string" && name.trim() && safeFile(name) !== item.name) {
       const old = item.name;
       item.name = "";
@@ -444,4 +461,4 @@ class Batch {
   }
 }
 
-module.exports = { Batch, fingerprint, safeFile };
+module.exports = { Batch, fingerprint, safeFile, nameFrom };
